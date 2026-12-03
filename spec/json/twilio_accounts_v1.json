@@ -367,25 +367,25 @@
           "protection_mode": {
             "type": "string",
             "nullable": true,
-            "description": "Protection mode for SMS pumping protection (basic or advanced).",
-            "example": "advanced"
+            "description": "Protection mode for SMS pumping protection (sms-pumping-protection or disabled).",
+            "example": "sms-pumping-protection"
           },
           "default_protection_level": {
             "type": "string",
             "nullable": true,
-            "description": "Required when protection_mode is \"advanced\". Default SMS pumping protection level. Note: disable is NOT allowed for default protection level. Options: low, medium, high. Must be omitted when protection_mode is \"basic\".",
+            "description": "Required when protection_mode is \"sms-pumping-protection\". Default SMS pumping protection level. Options: low, medium, high. Must be omitted when protection_mode is \"disabled\".",
             "example": "medium"
           },
           "message_intent": {
             "type": "string",
             "nullable": true,
-            "description": "Required when protection_mode is \"advanced\". Message intent/purpose for SMS pumping protection. Example: otp, marketing, etc. Options: otp, notifications, fraud, security, customercare, delivery, education, events, polling, announcement, marketing, ai_classification. Must be omitted when protection_mode is \"basic\".",
+            "description": "Required when protection_mode is \"sms-pumping-protection\". Message intent/purpose for SMS pumping protection. Example: otp, marketing, etc. Options: otp, notifications, fraud, security, customercare, delivery, education, events, polling, announcement, marketing, ai_classification. Must be omitted when protection_mode is \"disabled\".",
             "example": "otp"
           },
           "country_specific_protection_level": {
             "type": "object",
             "nullable": true,
-            "description": "Required when protection_mode is \"advanced\". Object mapping protection levels to country arrays. Must contain all four keys (low, medium, high, disabled) with their respective country arrays. Must be omitted when protection_mode is \"basic\".",
+            "description": "Required when protection_mode is \"sms-pumping-protection\". Object mapping protection levels to country arrays. Must contain all four keys (low, medium, high, disabled) with their respective country arrays. Must be omitted when protection_mode is \"disabled\".",
             "properties": {
               "low": {
                 "type": "array",
@@ -2458,6 +2458,241 @@
           }
         ],
         "operationId": "FetchMessagingGeopermissions"
+      }
+    },
+    "/v1/Messaging/SmsPumpingProtection": {
+      "servers": [
+        {
+          "url": "https://accounts.twilio.com"
+        }
+      ],
+      "description": "Manage SMS Pumping Protection Configuration.",
+      "x-twilio": {
+        "defaultOutputProperties": [
+          "protection_mode",
+          "default_protection_level",
+          "message_intent",
+          "country_specific_protection_level"
+        ],
+        "mountName": "messaging_sms_pumping_protection",
+        "className": "messaging_sms_pumping_protection",
+        "pathType": "list"
+      },
+      "post": {
+        "description": "",
+        "summary": "",
+        "tags": [
+          "AccountsV1MessagingSmsPumpingProtection"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/accounts.v1.messaging_sms_pumping_protection"
+                },
+                "examples": {
+                  "update": {
+                    "value": {
+                      "protection_mode": "sms-pumping-protection",
+                      "default_protection_level": "medium",
+                      "message_intent": "otp",
+                      "country_specific_protection_level": {
+                        "low": [
+                          "IN",
+                          "GB"
+                        ],
+                        "medium": [
+                          "BD",
+                          "SL"
+                        ],
+                        "high": [
+                          "PK",
+                          "AF"
+                        ],
+                        "disabled": [
+                          "US",
+                          "CA"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "Specify the origin(s) allowed to access the resource",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "*"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Specify the HTTP methods allowed when accessing the resource",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "POST, OPTIONS"
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "Specify the headers allowed when accessing the resource",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Content-Type, Authorization"
+              },
+              "Access-Control-Allow-Credentials": {
+                "description": "Indicates whether the browser should include credentials",
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "description": "Headers exposed to the client",
+                "schema": {
+                  "type": "string",
+                  "example": "X-Custom-Header1, X-Custom-Header2"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "accountSid_authToken": []
+          }
+        ],
+        "operationId": "UpdateMessagingSmsPumpingProtection",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "title": "UpdateMessagingSmsPumpingProtectionRequest",
+                "required": [
+                  "ProtectionMode"
+                ],
+                "properties": {
+                  "ProtectionMode": {
+                    "type": "string",
+                    "description": "Protection mode for SMS pumping protection. Options: sms-pumping-protection, disabled."
+                  },
+                  "DefaultProtectionLevel": {
+                    "type": "string",
+                    "description": "Required when protection_mode is \"sms-pumping-protection\". Default SMS pumping protection level. Options: low, medium, high. Must be omitted when protection_mode is \"disabled\"."
+                  },
+                  "MessageIntent": {
+                    "type": "string",
+                    "description": "Required when protection_mode is \"sms-pumping-protection\". Message intent/purpose for SMS pumping protection. Example: otp, marketing, etc. Options: otp, notifications, fraud, security, customercare, delivery, education, events, polling, announcement, marketing, ai_classification. Must be omitted when protection_mode is \"disabled\"."
+                  },
+                  "CountrySpecificProtectionLevel": {
+                    "description": "Required when protection_mode is \"sms-pumping-protection\". JSON object mapping protection levels to country arrays. Must contain all four keys (low, medium, high, disabled) with their respective country arrays. Must be omitted when protection_mode is \"disabled\"."
+                  }
+                }
+              },
+              "examples": {
+                "update": {
+                  "value": {
+                    "ProtectionMode": "sms-pumping-protection",
+                    "DefaultProtectionLevel": "medium",
+                    "MessageIntent": "otp",
+                    "CountrySpecificProtectionLevel": "{\"low\":[\"IN\",\"GB\"],\"medium\":[\"BD\",\"SL\"],\"high\":[\"PK\",\"AF\"],\"disabled\":[\"US\",\"CA\"]}"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "description": "",
+        "summary": "",
+        "tags": [
+          "AccountsV1MessagingSmsPumpingProtection"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/accounts.v1.messaging_sms_pumping_protection"
+                },
+                "examples": {
+                  "get": {
+                    "value": {
+                      "protection_mode": "sms-pumping-protection",
+                      "default_protection_level": "medium",
+                      "message_intent": "otp",
+                      "country_specific_protection_level": {
+                        "low": [
+                          "IN",
+                          "GB"
+                        ],
+                        "medium": [
+                          "BD",
+                          "SL"
+                        ],
+                        "high": [
+                          "PK",
+                          "AF"
+                        ],
+                        "disabled": [
+                          "US",
+                          "CA"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "Specify the origin(s) allowed to access the resource",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "*"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Specify the HTTP methods allowed when accessing the resource",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "POST, OPTIONS"
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "Specify the headers allowed when accessing the resource",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Content-Type, Authorization"
+              },
+              "Access-Control-Allow-Credentials": {
+                "description": "Indicates whether the browser should include credentials",
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "description": "Headers exposed to the client",
+                "schema": {
+                  "type": "string",
+                  "example": "X-Custom-Header1, X-Custom-Header2"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "accountSid_authToken": []
+          }
+        ],
+        "operationId": "FetchMessagingSmsPumpingProtection"
       }
     },
     "/v1/SafeList/Numbers": {

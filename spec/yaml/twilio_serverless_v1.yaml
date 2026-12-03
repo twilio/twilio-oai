@@ -253,6 +253,51 @@ components:
           format: uri
           nullable: true
           description: The absolute URL of the Build Status resource.
+    serverless.v1.service.build.build_status_details:
+      type: object
+      properties:
+        sid:
+          type: string
+          minLength: 34
+          maxLength: 34
+          pattern: ^ZB[0-9a-fA-F]{32}$
+          nullable: true
+          description: The unique string that we created to identify the Build resource.
+        account_sid:
+          type: string
+          minLength: 34
+          maxLength: 34
+          pattern: ^AC[0-9a-fA-F]{32}$
+          nullable: true
+          description: The SID of the [Account](https://www.twilio.com/docs/iam/api/account)
+            that created the Build resource.
+        service_sid:
+          type: string
+          minLength: 34
+          maxLength: 34
+          pattern: ^ZS[0-9a-fA-F]{32}$
+          nullable: true
+          description: The SID of the Service that the Build resource is associated
+            with.
+        status:
+          $ref: '#/components/schemas/build_status_enum_status'
+        error_code:
+          type: integer
+          nullable: true
+          description: The code of the error that failed the build. Only present when
+            `status` is `failed`, otherwise `null`. See the [Twilio error codes](https://www.twilio.com/docs/api/errors)
+            for the meaning of each code.
+        error_message:
+          type: string
+          nullable: true
+          description: A message that describes why the build failed. Only present
+            when `status` is `failed`, otherwise `null`. It does not include stack
+            traces or internal paths.
+        url:
+          type: string
+          format: uri
+          nullable: true
+          description: The absolute URL of the Build Status Details resource.
     build_status_enum_status:
       type: string
       enum:
@@ -1901,6 +1946,104 @@ paths:
       security:
       - accountSid_authToken: []
       operationId: FetchBuildStatus
+  /v1/Services/{ServiceSid}/Builds/{Sid}/StatusDetails:
+    servers:
+    - url: https://serverless.twilio.com
+    description: The detailed status of a Build resource, including error information.
+    x-twilio:
+      defaultOutputProperties:
+      - sid
+      - status
+      - error_code
+      - error_message
+      parent: /Services/{ServiceSid}/Builds/{Sid}
+      mountName: build_status_details
+      pathType: instance
+    get:
+      description: Retrieve the detailed status of a specific Build resource, including
+        the error code and message when the build has failed.
+      summary: Retrieve the detailed status of a specific Build resource.
+      tags:
+      - ServerlessV1BuildStatusDetails
+      parameters:
+      - name: ServiceSid
+        in: path
+        description: The SID of the Service to fetch the Build resource from.
+        schema:
+          type: string
+        required: true
+      - name: Sid
+        in: path
+        description: The SID of the Build resource to fetch.
+        schema:
+          type: string
+          minLength: 34
+          maxLength: 34
+          pattern: ^ZB[0-9a-fA-F]{32}$
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/serverless.v1.service.build.build_status_details'
+              examples:
+                fetch_failed:
+                  value:
+                    sid: ZB00000000000000000000000000000000
+                    account_sid: ACaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                    service_sid: ZS00000000000000000000000000000000
+                    status: failed
+                    error_code: 82200
+                    error_message: Package size too big
+                    url: https://serverless.twilio.com/v1/Services/ZS00000000000000000000000000000000/Builds/ZB00000000000000000000000000000000/StatusDetails
+                fetch_completed:
+                  value:
+                    sid: ZB00000000000000000000000000000000
+                    account_sid: ACaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                    service_sid: ZS00000000000000000000000000000000
+                    status: completed
+                    error_code: null
+                    error_message: null
+                    url: https://serverless.twilio.com/v1/Services/ZS00000000000000000000000000000000/Builds/ZB00000000000000000000000000000000/StatusDetails
+                fetch_building:
+                  value:
+                    sid: ZB00000000000000000000000000000000
+                    account_sid: ACaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                    service_sid: ZS00000000000000000000000000000000
+                    status: building
+                    error_code: null
+                    error_message: null
+                    url: https://serverless.twilio.com/v1/Services/ZS00000000000000000000000000000000/Builds/ZB00000000000000000000000000000000/StatusDetails
+          headers:
+            Access-Control-Allow-Origin:
+              description: Specify the origin(s) allowed to access the resource
+              schema:
+                type: string
+              example: '*'
+            Access-Control-Allow-Methods:
+              description: Specify the HTTP methods allowed when accessing the resource
+              schema:
+                type: string
+              example: POST, OPTIONS
+            Access-Control-Allow-Headers:
+              description: Specify the headers allowed when accessing the resource
+              schema:
+                type: string
+              example: Content-Type, Authorization
+            Access-Control-Allow-Credentials:
+              description: Indicates whether the browser should include credentials
+              schema:
+                type: boolean
+            Access-Control-Expose-Headers:
+              description: Headers exposed to the client
+              schema:
+                type: string
+                example: X-Custom-Header1, X-Custom-Header2
+          description: OK
+      security:
+      - accountSid_authToken: []
+      operationId: FetchBuildStatusDetails
   /v1/Services/{ServiceSid}/Environments/{EnvironmentSid}/Deployments:
     servers:
     - url: https://serverless.twilio.com
@@ -4402,6 +4545,7 @@ tags:
 - name: ServerlessV1AssetVersion
 - name: ServerlessV1Build
 - name: ServerlessV1BuildStatus
+- name: ServerlessV1BuildStatusDetails
 - name: ServerlessV1Deployment
 - name: ServerlessV1Environment
 - name: ServerlessV1Function

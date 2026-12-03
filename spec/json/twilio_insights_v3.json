@@ -40,6 +40,10 @@
     {
       "name": "TwilioInsightsConfig",
       "description": "Twilio Insights Config API for custom measure field mapping registration."
+    },
+    {
+      "name": "TwilioInsightsExplorer",
+      "description": "Twilio Insights Explorer API, for integrating with 1Console Insights AI assistant."
     }
   ],
   "components": {
@@ -48,6 +52,10 @@
         "scheme": "basic",
         "type": "http",
         "description": "This API uses [basic authentication](https://www.twilio.com/docs/glossary/what-is-basic-authentication). Use an [API key](https://www.twilio.com/docs/iam/api-keys) as the username and the API key secret as the password. You can also use your account SID and auth token, but limit their use to local testing."
+      },
+      "accountSid_authToken": {
+        "scheme": "basic",
+        "type": "http"
       }
     },
     "responses": {
@@ -303,6 +311,48 @@
           }
         }
       },
+      "BadGatewayError": {
+        "description": "A chat-domain dependency failed - chat-user lookup, chat creation, participant addition or\ntoken minting. A create may be partially complete; retrying with the same `Idempotency-Key`\nlets the service reconcile rather than duplicate.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "Twilio-specific error code",
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "message": {
+                  "description": "A human readable error message",
+                  "type": "string"
+                },
+                "httpStatusCode": {
+                  "description": "HTTP response status code",
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "userError": {
+                  "description": "Whether the error is a user error (true) or a system error (false)",
+                  "type": "boolean"
+                },
+                "params": {
+                  "description": "A map of parameters related to the error, for example, a `params.twilioErrorCodeUrl` might hold a URL or link to additional information",
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "code",
+                "message",
+                "httpStatusCode"
+              ]
+            }
+          }
+        }
+      },
       "RateLimitError": {
         "description": "Too Many requests (rate limit exceeded for request originating from public API)",
         "headers": {
@@ -495,7 +545,9 @@
                           "NE",
                           "GT",
                           "LT",
-                          "IN"
+                          "IN",
+                          "CONTAINS",
+                          "NOT_CONTAINS"
                         ],
                         "example": "IN"
                       },
@@ -554,6 +606,17 @@
             "type": "string",
             "example": "Conversations",
             "description": "The business domain to execute the query against"
+          },
+          "properties": {
+            "type": "object",
+            "description": "Optional query properties.",
+            "properties": {
+              "timezone": {
+                "type": "string",
+                "description": "Optional IANA timezone identifier used to evaluate and group time-based fields. Defaults to `UTC`.",
+                "example": "America/Los_Angeles"
+              }
+            }
           },
           "query": {
             "$ref": "#/components/schemas/QueryDefinition"
@@ -1079,6 +1142,32 @@
             "minimum": 0,
             "description": "Number of custom field mapping slots still available.",
             "example": 2
+          }
+        }
+      },
+      "ChatResponse": {
+        "type": "object",
+        "required": [
+          "chatId",
+          "token",
+          "ttlSeconds"
+        ],
+        "properties": {
+          "chatId": {
+            "type": "string",
+            "description": "The conversation's chat. Maps 1:1 to the AgentCore `runtimeSessionId`.",
+            "example": "chat_chat_01jz8k3m4n5p6q7r8s9t111111"
+          },
+          "token": {
+            "type": "string",
+            "description": "Token the Chat SDK uses to subscribe to the chat's events. Scoped to this single `chatId`\nand **subscribe-only**. This is a credential. It must not be logged by any component on the path.\n",
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI600000000..."
+          },
+          "ttlSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Seconds until `token` expires.",
+            "example": 900
           }
         }
       }
@@ -2272,6 +2361,264 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "description": "Twilio-specific error code",
+                      "type": "integer",
+                      "format": "int32"
+                    },
+                    "message": {
+                      "description": "A human readable error message",
+                      "type": "string"
+                    },
+                    "httpStatusCode": {
+                      "description": "HTTP response status code",
+                      "type": "integer",
+                      "format": "int32"
+                    },
+                    "userError": {
+                      "description": "Whether the error is a user error (true) or a system error (false)",
+                      "type": "boolean"
+                    },
+                    "params": {
+                      "description": "A map of parameters related to the error, for example, a `params.twilioErrorCodeUrl` might hold a URL or link to additional information",
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "httpStatusCode"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many requests (rate limit exceeded for request originating from public API)",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "description": "Maximum number of requests allowed in the time window",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 5
+              },
+              "X-RateLimit-Remaining": {
+                "description": "Number of requests remaining in the current time window",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 0
+              },
+              "X-RateLimit-Reset": {
+                "description": "Time in seconds until the rate limit resets",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 45
+              },
+              "X-Rate-Limit-Limit": {
+                "$ref": "#/components/headers/X-Rate-Limit-Limit"
+              },
+              "X-Rate-Limit-Remaining": {
+                "$ref": "#/components/headers/X-Rate-Limit-Remaining"
+              },
+              "X-Rate-Limit-Config": {
+                "$ref": "#/components/headers/X-Rate-Limit-Config"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "description": "Twilio-specific error code",
+                      "type": "integer",
+                      "format": "int32"
+                    },
+                    "message": {
+                      "description": "A human readable error message",
+                      "type": "string"
+                    },
+                    "httpStatusCode": {
+                      "description": "HTTP response status code",
+                      "type": "integer",
+                      "format": "int32"
+                    },
+                    "userError": {
+                      "description": "Whether the error is a user error (true) or a system error (false)",
+                      "type": "boolean"
+                    },
+                    "params": {
+                      "description": "A map of parameters related to the error, for example, a `params.twilioErrorCodeUrl` might hold a URL or link to additional information",
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "httpStatusCode"
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "description": "Twilio-specific error code",
+                      "type": "integer",
+                      "format": "int32"
+                    },
+                    "message": {
+                      "description": "A human readable error message",
+                      "type": "string"
+                    },
+                    "httpStatusCode": {
+                      "description": "HTTP response status code",
+                      "type": "integer",
+                      "format": "int32"
+                    },
+                    "userError": {
+                      "description": "Whether the error is a user error (true) or a system error (false)",
+                      "type": "boolean"
+                    },
+                    "params": {
+                      "description": "A map of parameters related to the error, for example, a `params.twilioErrorCodeUrl` might hold a URL or link to additional information",
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "httpStatusCode"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "basic_apikey_or_accountsid": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Cancel an asynchronous query",
+        "description": "Request cancellation of a PENDING or RUNNING asynchronous query operation.\nReturns 200 OK with the operation's current status. The client\nshould poll the status endpoint to confirm the terminal CANCELLED state.\n",
+        "tags": [
+          "TwilioInsightsAsync"
+        ],
+        "operationId": "DeleteQueryJob",
+        "parameters": [
+          {
+            "name": "operationId",
+            "in": "path",
+            "required": true,
+            "description": "The unique identifier for the asynchronous query operation, in TTID format.",
+            "schema": {
+              "type": "string",
+              "format": "Proc_JobTtid",
+              "example": "proc_job_01h9d8r0vte3hz8tykdj329t7r"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancellation request processed \u2014 returns the operation's current status",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds before the client should poll for confirmation.",
+                "schema": {
+                  "type": "integer",
+                  "example": 2
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryJobStatusResponse"
+                },
+                "example": {
+                  "operationId": "proc_job_01h9d8r0vte3hz8tykdj329t7r",
+                  "status": "RUNNING",
+                  "createdAt": "2026-05-25T14:30:00Z",
+                  "statusUrl": "https://insights.twilio.com/v3/InsightsDomains/Conversations/QueryJobs/proc_job_01h9d8r0vte3hz8tykdj329t7r"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Operation already in a terminal state (CANCELLED, COMPLETED, or FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "description": "Twilio-specific error code",
+                      "type": "integer",
+                      "format": "int32"
+                    },
+                    "message": {
+                      "description": "A human readable error message",
+                      "type": "string"
+                    },
+                    "httpStatusCode": {
+                      "description": "HTTP response status code",
+                      "type": "integer",
+                      "format": "int32"
+                    },
+                    "userError": {
+                      "description": "Whether the error is a user error (true) or a system error (false)",
+                      "type": "boolean"
+                    },
+                    "params": {
+                      "description": "A map of parameters related to the error, for example, a `params.twilioErrorCodeUrl` might hold a URL or link to additional information",
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "httpStatusCode"
+                  ]
+                },
+                "example": {
+                  "code": 40900,
+                  "message": "Operation is already in terminal state CANCELLED",
+                  "httpStatusCode": 409
                 }
               }
             }
