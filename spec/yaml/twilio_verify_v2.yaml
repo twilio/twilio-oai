@@ -998,6 +998,17 @@ components:
           description: The set of fields used for a silent network auth (`sna`) verification.
             Contains a single field with the URL to be invoked to verify the phone
             number.
+        risk_response:
+          type: string
+          nullable: true
+          description: 'The outcome of the device risk evaluation requested with `Risk.TelemetryId`.
+            Can be: `allow`, `block`, `unavailable` (the risk engine could not be
+            reached in time) or `error` (the risk engine returned an error). Whether
+            a `block` is enforced depends on the service configuration: in log only
+            mode it is recorded and the verification proceeds; when enforced, no verification
+            is created and create returns a 403. Omitted when no evaluation was attempted,
+            either because `Risk.TelemetryId` was not provided or because the account
+            is not enabled for device risk evaluation.'
         url:
           type: string
           format: uri
@@ -6473,6 +6484,27 @@ paths:
                     sna:
                       url: https://mi.dnlsrv.com/m/id/ANBByzx7?data=AAAglRRdNn02iTFWfDWwdTjOzM8o%2F6JB86fH%2Bt%2FFftUPj0pFA0u8%2FibWuYwzmMeMOtdTwYlsO8V%2FXF%2BJmngMhbeGKYhHeTOF2H9VrGEYKcEEklPxHgb5GgL3XtYa33j3lIU%2By6InvoV%2FowWHBzA0QeFPBh6vmJ8LoUPJqGE7q0PRz618Z4ym1AGq%2BaomSq9PlP4rCduv9Cmtxu%2FrvPSBwocs0GCWDE8seK8t9epmPQW7gwODxkAiKr9UxhJd9KvmBVuAQPf%2BoFQVo86USXkhXqTvUzB2bNUYY9FCy3CWgZFTOa1D3H1CVxf1eHzYIswNA7SmOzP%2FBX8g6%2B0hkzwMRkcit3gBNs4evAVJiqAgYvUlrtGwwv9bFx4X7jWSHY4%3D&cipherSalt=yANeDq09bwM38SJs
                     url: https://verify.twilio.com/v2/Services/VAaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Verifications/VEaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                createVerificationWithRiskEvaluation:
+                  value:
+                    sid: VEaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                    service_sid: VAaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                    account_sid: ACaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                    to: '+15017122661'
+                    channel: sms
+                    status: pending
+                    valid: false
+                    date_created: '2015-07-30T20:00:00Z'
+                    date_updated: '2015-07-30T20:00:00Z'
+                    lookup: {}
+                    amount: null
+                    payee: null
+                    send_code_attempts:
+                    - time: '2015-07-30T20:00:00Z'
+                      channel: SMS
+                      attempt_sid: VLaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                    sna: null
+                    risk_response: allow
+                    url: https://verify.twilio.com/v2/Services/VAaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Verifications/VEaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
           headers:
             Retry-After:
               schema:
@@ -6505,6 +6537,59 @@ paths:
                 type: string
                 example: X-Custom-Header1, X-Custom-Header2
           description: Created
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    description: Twilio-specific error code
+                    type: integer
+                    format: int32
+                  message:
+                    description: Error message
+                    type: string
+                  more_info:
+                    description: Link to Error Code References
+                    type: string
+                  status:
+                    description: HTTP response status code
+                    type: integer
+                    format: int32
+              examples:
+                createVerificationBlockedByRiskEvaluation:
+                  value:
+                    code: 60413
+                    message: Verification blocked by device risk evaluation
+                    more_info: https://www.twilio.com/docs/errors/60413
+                    status: 403
+          headers:
+            Access-Control-Allow-Origin:
+              description: Specify the origin(s) allowed to access the resource
+              schema:
+                type: string
+              example: '*'
+            Access-Control-Allow-Methods:
+              description: Specify the HTTP methods allowed when accessing the resource
+              schema:
+                type: string
+              example: POST, OPTIONS
+            Access-Control-Allow-Headers:
+              description: Specify the headers allowed when accessing the resource
+              schema:
+                type: string
+              example: Content-Type, Authorization
+            Access-Control-Allow-Credentials:
+              description: Indicates whether the browser should include credentials
+              schema:
+                type: boolean
+            Access-Control-Expose-Headers:
+              description: Headers exposed to the client
+              schema:
+                type: string
+                example: X-Custom-Header1, X-Custom-Header2
+          description: Forbidden
         '429':
           content:
             application/json:
@@ -6681,6 +6766,18 @@ paths:
                     event type payloads. The object may contain up to 10 tags. Keys
                     and values can each be up to 128 characters in length. **This
                     value should not contain PII.**
+                Risk.TelemetryId:
+                  type: string
+                  minLength: 1
+                  maxLength: 64
+                  pattern: ^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$
+                  description: The device telemetry identifier produced by the Twilio
+                    device fingerprinting SDK for the session requesting the verification.
+                    When provided, Verify requests a device risk evaluation before
+                    sending the verification and returns its outcome in `risk_response`.
+                    Each value can be evaluated only once, so a new one is required
+                    for every request, including resends; a reused value is blocked.
+                    **This value should not contain PII.**
               required:
               - To
               - Channel
@@ -6748,6 +6845,16 @@ paths:
                   To: '+15017122661'
                   Channel: auto
                   DeviceIp: 0.000.00.000
+              createVerificationWithRiskEvaluation:
+                value:
+                  To: '+15017122661'
+                  Channel: sms
+                  Risk.TelemetryId: b490980c-36db-430d-8e99-bd2300dd9663
+              createVerificationBlockedByRiskEvaluation:
+                value:
+                  To: '+15017122661'
+                  Channel: sms
+                  Risk.TelemetryId: b490980c-36db-430d-8e99-bd2300dd9663
               createVerificationRateLimitExceeded:
                 value:
                   To: '+15017122661'

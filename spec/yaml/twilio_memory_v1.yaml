@@ -3339,9 +3339,9 @@ components:
           description: The timestamp when the observation was last updated.
           example: '2025-01-15T10:30:45Z'
       required:
+      - createdAt
       - id
       - updatedAt
-      - createdAt
     SummaryCore:
       type: object
       description: Core mutable properties for creating summary objects.
@@ -3410,11 +3410,11 @@ components:
           example: '2025-01-15T10:30:45Z'
       required:
       - conversationId
-      - content
-      - createdAt
       - id
-      - occurredAt
+      - content
       - updatedAt
+      - createdAt
+      - occurredAt
     Participant:
       type: object
       required:
@@ -3558,8 +3558,8 @@ components:
                 - FAILED
             required:
             - name
-            - id
             - address
+            - id
             - channel
       required:
       - id
@@ -3997,11 +3997,11 @@ components:
             available. Represents a high water mark for ingested data.
           example: '2026-10-07T12:00:00Z'
       required:
-      - intelligenceServiceId
       - status
-      - version
-      - displayName
       - id
+      - intelligenceServiceId
+      - displayName
+      - version
     ServiceList:
       type: object
       additionalProperties: false
@@ -4101,8 +4101,8 @@ components:
             Incremented on each successful update.
           example: 3
       required:
-      - matchingRules
       - identifierConfigs
+      - matchingRules
       - version
     IdentifierConfig:
       type: object
@@ -4745,8 +4745,8 @@ components:
           $ref: '#/components/schemas/DataMappingFromTypes'
       required:
       - displayName
-      - mappingTo
       - mappingFrom
+      - mappingTo
     DataMapping:
       type: object
       properties:
@@ -4795,13 +4795,13 @@ components:
             on each successful update.
           example: 3
       required:
-      - createdAt
-      - version
-      - displayName
       - id
-      - mappingFrom
-      - mappingTo
       - updatedAt
+      - createdAt
+      - mappingTo
+      - displayName
+      - mappingFrom
+      - version
     DataMappingList:
       type: object
       additionalProperties: false
@@ -4868,12 +4868,12 @@ components:
           maximum: 1
           example: 0.82
       required:
-      - content
-      - createdAt
       - source
       - id
-      - occurredAt
+      - content
       - updatedAt
+      - createdAt
+      - occurredAt
     RecallSummaryInfo:
       type: object
       description: A summary memory derived from conversations.
@@ -4924,11 +4924,11 @@ components:
           example: 0.78
       required:
       - conversationId
-      - content
-      - createdAt
       - id
-      - occurredAt
+      - content
       - updatedAt
+      - createdAt
+      - occurredAt
     SummaryCorePatch:
       type: object
       description: Core mutable properties for updating summary objects. All fields
@@ -5098,9 +5098,9 @@ components:
           items:
             $ref: '#/components/schemas/ConversationID'
       required:
-      - occurredAt
-      - content
       - source
+      - content
+      - occurredAt
     DataMappingSuggestionToTypes:
       type: object
       description: Destination configuration for a suggested mapping request.
@@ -5510,12 +5510,12 @@ components:
             each successful update.
           example: 3
       required:
-      - createdAt
-      - storeId
-      - version
-      - displayName
       - id
       - updatedAt
+      - createdAt
+      - storeId
+      - displayName
+      - version
     TraitExtractionStrategyList:
       type: object
       additionalProperties: false
@@ -5754,11 +5754,11 @@ components:
             each successful update.
           example: 3
       required:
-      - createdAt
-      - version
-      - displayName
       - id
       - updatedAt
+      - createdAt
+      - displayName
+      - version
     ObservationExtractionStrategyList:
       type: object
       additionalProperties: false
@@ -6075,6 +6075,468 @@ components:
           description: URL to query the operation status.
           maxLength: 512
           example: /v1/ProfileOperations/mem_csvimportop_00000000000000000000000000
+    CreateEntitiesInput:
+      type: object
+      additionalProperties: false
+      maxProperties: 1
+      description: Request body for writing entities.
+      required:
+      - entities
+      properties:
+        entities:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          description: 'The entities to write. Each one names its own type and is
+            validated against it. If
+
+            any fails validation, none are written.'
+          items:
+            $ref: '#/components/schemas/EntityInput'
+    EntitiesAccepted:
+      type: object
+      additionalProperties: false
+      maxProperties: 3
+      required:
+      - operationId
+      description: Confirmation that a request was accepted, with the operation that
+        tracks it.
+      properties:
+        message:
+          type: string
+          maxLength: 1024
+          example: Entities accepted for processing.
+        operationId:
+          type: string
+          description: Identifies the operation that tracks the request until it is
+            applied.
+          pattern: ^mem_entityop_[0-7][0-9a-z]{25}$
+          example: mem_entityop_00000000000000000000000000
+        entityIds:
+          type: array
+          maxItems: 1000
+          description: 'The identifier of each entity, in the order they were sent.
+            An entity that names its
+
+            own `id`, or whose type declares no keys, has its identifier here. An
+            entity whose
+
+            type declares keys and that names no `id` is `null`: if its keys already
+            identify an
+
+            entity, the write keeps that entity''s identifier, so read it by its keys
+            instead.'
+          items:
+            type: string
+            pattern: ^mem_entity_[0-7][0-9a-z]{25}$
+            example: mem_entity_00000000000000000000000000
+    EntitiesMeta:
+      type: object
+      additionalProperties: false
+      maxProperties: 4
+      description: Pagination cursors for a page of entities.
+      properties:
+        key:
+          type: string
+          nullable: false
+          maxLength: 64
+          description: 'The key of the list property that contains the actual data
+            items.
+
+            This enables programmatic iteration over paginated results.
+
+            '
+          example: entities
+        pageSize:
+          type: integer
+          default: 50
+          minimum: 1
+          maximum: 1000
+          description: The number of entities returned in this page of results.
+          example: 50
+        nextToken:
+          type: string
+          maxLength: 4096
+          example: eyJlYXN0ZXIiOiJlZ2cifQ
+          description: The token for the next page of results, absent on the last
+            page.
+        previousToken:
+          type: string
+          maxLength: 4096
+          example: eyJlYXN0ZXIiOiJlZ2cifQ
+          description: The token for the previous page of results, absent on the first
+            page.
+    Entity:
+      type: object
+      additionalProperties: false
+      maxProperties: 9
+      description: 'A structured item held by a store, whose keys and properties are
+        declared by its Entity
+
+        Type.'
+      required:
+      - id
+      - entityType
+      - subject
+      - source
+      - createdAt
+      - updatedAt
+      - properties
+      properties:
+        id:
+          type: string
+          pattern: ^mem_entity_[0-7][0-9a-z]{25}$
+          description: The unique identifier for this entity, which does not change
+            when its values do.
+          example: mem_entity_00000000000000000000000000
+        entityType:
+          $ref: '#/components/schemas/EntityTypeName'
+        subject:
+          allOf:
+          - $ref: '#/components/schemas/EntityReferenceId'
+          description: The profile or other entity this entity is held under.
+          example: mem_profile_00000000000000000000000000
+        source:
+          $ref: '#/components/schemas/EntitySource'
+        createdAt:
+          type: string
+          format: date-time
+          description: When this entity was first stored.
+          example: '2026-01-15T10:30:01.000Z'
+        updatedAt:
+          type: string
+          format: date-time
+          description: 'When this entity''s present values were observed: the `occurredAt`
+            of the write that
+
+            set them, or the time it was processed if it gave none.'
+          example: '2026-01-15T10:30:00.000Z'
+        deletedAt:
+          type: string
+          format: date-time
+          description: 'When this entity was deleted. Absent unless it has been. A
+            deleted entity keeps its
+
+            identifier, and stops appearing in lists and queries.'
+          example: '2026-09-11T12:00:00.000Z'
+        keys:
+          allOf:
+          - $ref: '#/components/schemas/EntityKeys'
+          description: The values that identify this entity. Absent for a type that
+            declares no keys.
+        properties:
+          allOf:
+          - $ref: '#/components/schemas/EntityProperties'
+          description: The entity's values.
+    EntityInput:
+      type: object
+      additionalProperties: false
+      maxProperties: 7
+      description: One entity to write.
+      required:
+      - entityType
+      - subject
+      - source
+      - properties
+      properties:
+        entityType:
+          $ref: '#/components/schemas/EntityTypeName'
+        subject:
+          allOf:
+          - $ref: '#/components/schemas/EntityReferenceId'
+          description: 'The profile or other entity this entity is held under, which
+            has to be one of the
+
+            entity type''s subject types. It decides where the entity is stored and
+            cannot be
+
+            changed once written.'
+          example: mem_profile_00000000000000000000000000
+        source:
+          $ref: '#/components/schemas/EntitySource'
+        occurredAt:
+          type: string
+          format: date-time
+          description: 'When this entity''s values were observed or produced, as distinct
+            from when the write
+
+            was received. It becomes the entity''s `updatedAt`, and defaults to the
+            time the
+
+            request is processed. A write replaces the stored values only when this
+            is later than
+
+            their `updatedAt`. Required for `twilio-consent`.'
+          example: '2026-01-15T10:30:00.000Z'
+        id:
+          type: string
+          pattern: ^mem_entity_[0-7][0-9a-z]{25}$
+          description: 'An optional caller-supplied identifier, so that an entity
+            later in the same request
+
+            can reference this one. It is kept for the entity''s lifetime. For a keyed
+            type, the
+
+            first write of a key fixes the entity''s identifier, later writes of that
+            key keep it,
+
+            and a write naming a different one is rejected. Omit it to have one assigned.'
+          example: mem_entity_00000000000000000000000000
+        properties:
+          allOf:
+          - $ref: '#/components/schemas/EntityProperties'
+          description: The entity's values, validated against its type.
+        keys:
+          allOf:
+          - $ref: '#/components/schemas/EntityKeys'
+          description: 'The values that identify this entity, validated against the
+            keys its type declares.
+
+            The first key is required; a later one may be left out. Omit this for
+            a type that
+
+            declares no keys.'
+    EntityKeys:
+      type: object
+      title: EntityKeys
+      maxProperties: 4
+      additionalProperties:
+        title: EntityPropertyValue
+        description: "The value of one entity key or property. A string, number, boolean,\
+          \ or array property carries\nits literal value. Numbers, including those\
+          \ inside an array, must be between\n-9007199254740992 and 9007199254740992\
+          \ (\xB12^53). A reference property carries the\nreferenced entity's identifier,\
+          \ which states the kind of thing it names on its own. When the read set\
+          \ `expand`, it instead\ncarries an object holding that identifier, the referenced\
+          \ entity's type, and\nits values."
+      description: 'Key values, as a map of key name to value. On an entity these
+        are the values that
+
+        identify it; in a query they narrow the results, and any key you leave out
+        is
+
+        unconstrained. Entity types that declare no keys have none. A reference key
+        carries the
+
+        referenced identifier, or the resolved reference when the read set `expand`.'
+      example:
+        channelType: EMAIL
+        channelAddress: alex@example.com
+        sender: news@acme.com
+        scope: marketing
+    EntityList:
+      type: object
+      additionalProperties: false
+      maxProperties: 2
+      description: A page of entities.
+      properties:
+        entities:
+          type: array
+          maxItems: 1000
+          description: The page of entities.
+          items:
+            $ref: '#/components/schemas/Entity'
+        meta:
+          $ref: '#/components/schemas/EntitiesMeta'
+    EntityPatch:
+      type: object
+      additionalProperties: false
+      maxProperties: 3
+      description: The changes to merge over an entity's present values.
+      required:
+      - source
+      - properties
+      properties:
+        source:
+          $ref: '#/components/schemas/EntitySource'
+        occurredAt:
+          type: string
+          format: date-time
+          description: 'When this change was observed or produced, as distinct from
+            when the request was
+
+            received. It becomes the entity''s `updatedAt`, and defaults to the time
+            the request is
+
+            processed. The change applies only when this is later than the entity''s
+            present
+
+            `updatedAt`. Required for `twilio-consent`.'
+          example: '2026-09-11T12:00:00.000Z'
+        properties:
+          allOf:
+          - $ref: '#/components/schemas/EntityProperties'
+          description: 'The properties to change, merged over the entity''s present
+            values. A property set to
+
+            `null` is removed. The merged result is validated against the entity type.'
+    EntityProperties:
+      type: object
+      title: EntityProperties
+      maxProperties: 100
+      description: 'An entity''s values, as a map of property name to value. Every
+        property is declared by the
+
+        entity''s type.'
+      additionalProperties:
+        title: EntityPropertyValue
+        description: "The value of one entity key or property. A string, number, boolean,\
+          \ or array property carries\nits literal value. Numbers, including those\
+          \ inside an array, must be between\n-9007199254740992 and 9007199254740992\
+          \ (\xB12^53). A reference property carries the\nreferenced entity's identifier,\
+          \ which states the kind of thing it names on its own. When the read set\
+          \ `expand`, it instead\ncarries an object holding that identifier, the referenced\
+          \ entity's type, and\nits values."
+      example:
+        status: OPT_IN
+    EntityPropertyName:
+      type: string
+      description: The name of a key or property declared by an Entity Type.
+      pattern: ^[a-z][a-zA-Z0-9]{0,63}$
+      minLength: 1
+      maxLength: 64
+      example: channelAddress
+    EntityQuery:
+      type: object
+      additionalProperties: false
+      maxProperties: 7
+      description: The subject, keys, and time range to narrow a read of one entity
+        type by.
+      required:
+      - entityType
+      - subject
+      properties:
+        entityType:
+          $ref: '#/components/schemas/EntityTypeName'
+        subject:
+          allOf:
+          - $ref: '#/components/schemas/EntityReferenceId'
+          description: 'The identifier of the subject to read under, such as the profile
+            a consent is held
+
+            for.'
+          example: mem_profile_00000000000000000000000000
+        keys:
+          $ref: '#/components/schemas/EntityKeys'
+        occurredAfter:
+          type: string
+          format: date-time
+          description: Only return entities whose `updatedAt` is at or after this
+            time.
+          example: '2026-01-01T00:00:00.000Z'
+        occurredBefore:
+          type: string
+          format: date-time
+          description: Only return entities whose `updatedAt` is before this time.
+          example: '2026-02-01T00:00:00.000Z'
+        pageSize:
+          type: integer
+          default: 50
+          minimum: 1
+          maximum: 1000
+          description: The maximum number of entities to return per page.
+          example: 50
+        pageToken:
+          type: string
+          maxLength: 4096
+          description: The token for the page of results to retrieve.
+          example: eyJlYXN0ZXIiOiJlZ2cifQ
+        orderBy:
+          type: string
+          enum:
+          - ASC
+          - DESC
+          default: DESC
+          description: The order of results by `updatedAt`. Defaults to newest first.
+          example: DESC
+    EntityReferenceId:
+      type: string
+      maxLength: 64
+      pattern: ^[a-z][a-z0-9]*_[a-z0-9]+_[0-7][0-9a-z]{25}$
+      description: 'The identifier of a referenced entity, profile, or conversation.
+        It is the value a
+
+        reference property carries, and the form an entity''s subject takes. The identifier
+        states which kind of thing it names, so the
+
+        type is not repeated alongside it. A reference to a built-in type that names
+        something
+
+        the platform already holds, such as a profile or a conversation, carries that
+
+        resource''s own identifier.'
+      example: mem_profile_00000000000000000000000000
+    EntitySource:
+      type: string
+      maxLength: 128
+      pattern: ^[a-z0-9-]+/[a-z0-9-]+/v[0-9]{1,2}(/[a-z0-9-_]+)*$
+      description: 'Where this entity came from, as `{company}/{product}/{version}`,
+        optionally followed by
+
+        further path segments. The `twilio` company namespace is reserved for entities
+        written by
+
+        Twilio itself.'
+      example: acme/crm/v1
+    EntityTypeName:
+      type: string
+      description: 'The name of an Entity Type registered for the store. Names beginning
+        `twilio-` are
+
+        built-in types.'
+      pattern: ^[a-z][a-z0-9-]*$
+      minLength: 3
+      maxLength: 64
+      example: twilio-consent
+    TwilioServiceErrorResponse:
+      type: object
+      description: An error, in the Problem Details format of [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html),
+        with the Twilio error code added.
+      required:
+      - type
+      - title
+      - status
+      - code
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          maxLength: 256
+          description: A URL to the [Twilio error directory](https://www.twilio.com/docs/api/errors)
+            page for the error code.
+        title:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: A short summary of the kind of error, the same for every occurrence
+            of it.
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+          description: The HTTP status code of the response.
+        detail:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          description: An explanation of this occurrence of the error.
+        instance:
+          type: string
+          format: uri-reference
+          maxLength: 2048
+          description: The path of the request that failed.
+        code:
+          type: integer
+          minimum: 10000
+          maximum: 99999
+          description: The Twilio error code.
+      example:
+        type: https://www.twilio.com/docs/api/errors/20422
+        title: Invalid Parameter
+        status: 400
+        detail: Field 'entities' cannot be empty
+        instance: /v1/Stores/mem_store_01jbs1xvpbe1yb8ywr0dd6ze10/Entities
+        code: 20422
   parameters:
     PageSize:
       name: pageSize
@@ -6319,6 +6781,32 @@ components:
         type: string
         pattern: ^mem_obsextraction_[0-7][0-9a-z]{25}$
         example: mem_obsextraction_00000000000000000000000000
+    EntityId:
+      name: entityId
+      in: path
+      required: true
+      description: A unique Entity ID using Twilio Type ID (TTID) format
+      schema:
+        type: string
+        pattern: ^mem_entity_[0-7][0-9a-z]{25}$
+        example: mem_entity_00000000000000000000000000
+    Expand:
+      name: expand
+      in: query
+      required: false
+      description: 'Resolve every reference key and property inline, so that each
+        one carries the referenced
+
+        entity''s type and values rather than its identifier alone. A reference key
+        expands under
+
+        `keys` and a reference property under `properties`. References are resolved
+        one level
+
+        deep, and an entity''s subject is not expanded.'
+      schema:
+        type: boolean
+        default: false
   responses:
     BadRequest:
       description: Bad Request
@@ -6496,6 +6984,92 @@ components:
             message: Precondition Failed
             more_info: https://www.twilio.com/docs/api/errors/20412
             status: 412
+    BadRequestProblem:
+      description: The request is not valid. `detail` says why.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/TwilioServiceErrorResponse'
+          example:
+            type: https://www.twilio.com/docs/api/errors/20422
+            title: Invalid Parameter
+            status: 400
+            detail: Field 'entities' cannot be empty
+            instance: /v1/Stores/mem_store_01jbs1xvpbe1yb8ywr0dd6ze10/Entities
+            code: 20422
+    ConflictProblem:
+      description: The request conflicts with what is stored. `detail` says why.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/TwilioServiceErrorResponse'
+          example:
+            type: https://www.twilio.com/docs/api/errors/20409
+            title: Conflict
+            status: 409
+            detail: 'conflict: entity mem_entity_01jbs1xvpbe1yb8ywr0dd6ze11 is still
+              referenced by other entities; delete those first'
+            instance: /v1/Stores/mem_store_01jbs1xvpbe1yb8ywr0dd6ze10/Entities/mem_entity_01jbs1xvpbe1yb8ywr0dd6ze11
+            code: 20409
+    InternalServerErrorProblem:
+      description: The request failed because of an error in the service.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/TwilioServiceErrorResponse'
+          example:
+            type: https://www.twilio.com/docs/api/errors/20500
+            title: Internal Server Error
+            status: 500
+            detail: Failed to read the entity
+            instance: /v1/Stores/mem_store_01jbs1xvpbe1yb8ywr0dd6ze10/Entities/mem_entity_01jbs1xvpbe1yb8ywr0dd6ze11
+            code: 20500
+    NotFoundProblem:
+      description: The resource was not found.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/TwilioServiceErrorResponse'
+          example:
+            type: https://www.twilio.com/docs/api/errors/20404
+            title: Not Found
+            status: 404
+            detail: Entity not found
+            instance: /v1/Stores/mem_store_01jbs1xvpbe1yb8ywr0dd6ze10/Entities/mem_entity_01jbs1xvpbe1yb8ywr0dd6ze11
+            code: 20404
+    ServiceUnavailableProblem:
+      description: The service could not serve the request right now. Retry it later.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/TwilioServiceErrorResponse'
+          example:
+            type: https://www.twilio.com/docs/api/errors/20503
+            title: Service Unavailable
+            status: 503
+            detail: Failed to write the entities; retry the request
+            instance: /v1/Stores/mem_store_01jbs1xvpbe1yb8ywr0dd6ze10/Entities
+            code: 20503
+    TooManyRequestsProblem:
+      description: Too many requests were sent. Retry according to the `Retry-After`
+        response header.
+      headers:
+        Retry-After:
+          description: The number of seconds to wait before sending another request.
+          schema:
+            type: string
+            pattern: ^[0-9]+$
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/TwilioServiceErrorResponse'
+          example:
+            type: https://www.twilio.com/docs/api/errors/20429
+            title: Too Many Requests
+            status: 429
+            detail: Too many requests. Retry according to the Retry-After response
+              header.
+            code: 20429
   headers:
     ContentEncoding:
       description: The compression algorithm used for the response body
@@ -6564,3 +7138,11 @@ components:
         example: 5
         description: The minimum number of seconds to wait before reattempting the
           request.
+    Operation-Id:
+      description: The identifier of the operation that tracks an accepted asynchronous
+        request.
+      schema:
+        type: string
+        pattern: ^mem_[a-z]{3,44}op_[0-7][0-9a-z]{25}$
+        example: mem_entityop_00000000000000000000000000
+        description: The operation identifier.

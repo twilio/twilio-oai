@@ -1999,6 +1999,47 @@ components:
           example: 0.25
       required:
       - throttle
+    messaging.v1.service.circuit_breaker_bulk_upsert_request:
+      description: Request body for creating or updating several circuit breakers
+        of a sender at once.
+      type: object
+      properties:
+        circuit_breakers:
+          description: Circuit breakers to set. Each MCC and MNC pair may appear once.
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/messaging.v1.service.circuit_breaker_bulk_upsert_item'
+      required:
+      - circuit_breakers
+    messaging.v1.service.circuit_breaker_bulk_upsert_item:
+      description: A circuit breaker of a bulk upsert. An MNC requires an MCC.
+      type: object
+      properties:
+        mcc:
+          description: Mobile country code, three digits. Leave out or null for every
+            network.
+          type: string
+          pattern: ^[0-9]{3}$
+          nullable: true
+          example: '310'
+        mnc:
+          description: Mobile network code, three digits. Leave out or null for every
+            network of the MCC.
+          type: string
+          pattern: ^[0-9]{3}$
+          nullable: true
+          example: '260'
+        throttle:
+          description: Share of traffic, from 0 to 1, the sender is throttled to.
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          example: 0.25
+      required:
+      - throttle
     messaging.v1.service.circuit_breaker_upsert:
       description: The sender circuit breaker (RCS gradual rollout throttle) that
         was created or updated, as set from the RCS gradual rollout UI.
@@ -6044,9 +6085,37 @@ paths:
           minimum: 0
       - name: PageToken
         in: query
-        description: The page token. This is provided by the API.
+        description: The page token. This is provided by the API. A page token is
+          specific to other filters provided, namely FriendlyNameQuery and/or SenderSidQuery.
+          Changing those parameters will invalidate a page token and result in a failed
+          request.
         schema:
           type: string
+      - name: FriendlyNameQuery
+        in: query
+        description: Optional case-insensitive filter on the Messaging Service friendly
+          name, between 3 and 255 characters; returns an empty list if none match.
+          Matches any substring of the name. Not supported for accounts with 100,000
+          or more Messaging Services; those requests are rejected with a 400.
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 255
+        examples:
+          filterByFriendlyName:
+            value: My App
+      - name: SenderSidQuery
+        in: query
+        description: Optional filter returning only the Messaging Service the given
+          sender is currently associated with; returns an empty list if the sender
+          is not associated with any service. Accepts a Phone Number (PN), Short Code
+          (SC), Alpha Sender (AI), or Channel Sender (XE) sid.
+        schema:
+          type: string
+          pattern: (AI|PN|SC|XE)[0-9a-f]{32}
+        examples:
+          filterBySenderSid:
+            value: PNdeadbeef55043a43b62be6d67c105b87
       responses:
         '200':
           content:

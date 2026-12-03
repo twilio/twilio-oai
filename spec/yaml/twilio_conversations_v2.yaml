@@ -532,6 +532,73 @@ components:
       example:
         channel: SMS
         address: '+18005550100'
+    conversations.v2.context:
+      description: A Context on a Conversation.
+      type: object
+      properties:
+        id:
+          type: string
+          description: Context ID.
+          example: conv_context_01k1etx3jbfx88476ccja0889a
+        conversationId:
+          type: string
+          description: Conversation ID.
+          example: conv_conversation_01k1etx3jbfx88476ccja0889c
+        accountId:
+          type: string
+          description: Account ID.
+          example: ACaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+        createdAt:
+          type: string
+          format: date-time
+          description: Timestamp when this Context was created.
+          example: '2026-09-10T14:30:00Z'
+        data:
+          type: object
+          additionalProperties: true
+          description: 'Any JSON object, with no schema enforcement. Limited to 32
+            KB serialized.
+
+            Clients interpret their own data.
+
+            '
+          example:
+            operatorId: LY00000000000000000000000000000000
+            operatorType: SENTIMENT
+            trigger: COMMUNICATION
+            firstCommunicationId: conv_communication_01k1etx3jbfx88476ccja0889b
+            lastCommunicationId: conv_communication_01k1etx3jbfx88476ccja0889d
+            result:
+              label: negative
+      required:
+      - conversationId
+      - id
+      - data
+      - createdAt
+      - accountId
+    conversations.v2.context_request:
+      type: object
+      description: A Context payload.
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          additionalProperties: true
+          description: 'Any JSON object, with no schema enforcement. Limited to 32
+            KB serialized.
+
+            Clients interpret their own data.
+
+            '
+          example:
+            operatorId: LY00000000000000000000000000000000
+            operatorType: SENTIMENT
+            trigger: COMMUNICATION
+            firstCommunicationId: conv_communication_01k1etx3jbfx88476ccja0889b
+            lastCommunicationId: conv_communication_01k1etx3jbfx88476ccja0889d
+            result:
+              label: negative
     conversations.v2.communication:
       type: object
       required:
@@ -1940,7 +2007,6 @@ components:
         statusUrl: https://conversations.twilio.com/v2/ControlPlane/Operations/proc_job_01h9d8r0vte3hz8tykdj329t7r
         related:
           configurationId: cfg_configuration_01h9d8r0vte3hz8tykdj329t7r
-        error: null
     conversations.v2.operation_accepted:
       type: object
       description: Slim response for an accepted long-running operation.
@@ -2296,6 +2362,11 @@ tags:
   description: "A communication is the smallest unit of interaction within a conversation.\
     \ Each communication represents a single event\u2014such as an SMS message or\
     \ a voice utterance."
+- name: ConversationsV2Context
+  description: A context is a freeform JSON data item attached to a conversation,
+    such as an AI agent tool call, an intelligence operator result, or custom data
+    from an external system. Contexts are immutable; they can be created or deleted,
+    but not updated.
 - name: ConversationsV2Action
   description: Perform actions within a Conversation. Actions trigger side effects
     such as sending messages and return 202 Accepted.
@@ -6127,6 +6198,352 @@ paths:
           $ref: '#/components/responses/InternalServerError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /v2/Conversations/{conversationId}/Contexts:
+    servers:
+    - url: https://conversations.twilio.com
+    x-twilio:
+      pathType: list
+    parameters:
+    - name: conversationId
+      in: path
+      required: true
+      schema:
+        type: string
+      x-twilio:
+        shortDescription: Conversation ID
+        normalizeSid: true
+    get:
+      summary: List Contexts
+      description: Retrieve a list of Contexts in a Conversation, newest first by
+        default. Use `order=ASC` to list the oldest Contexts first.
+      tags:
+      - ConversationsV2Context
+      parameters:
+      - name: order
+        in: query
+        description: 'Sort order by creation time: `DESC` (newest first) or `ASC`
+          (oldest first).
+
+          Ignored when `pageToken` is set; the page continues in the order of the
+          request that issued it.
+
+          '
+        required: false
+        schema:
+          type: string
+          enum:
+          - DESC
+          - ASC
+          default: DESC
+          example: ASC
+      - name: pageSize
+        in: query
+        description: Maximum number of items to return
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+          example: 20
+      - name: pageToken
+        in: query
+        description: Page token for pagination. Pages continue in the order of the
+          request that issued the token.
+        required: false
+        schema:
+          type: string
+      security:
+      - basic_apikey_or_accountsid: []
+      operationId: ListContextByConversation
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - contexts
+                - meta
+                properties:
+                  contexts:
+                    type: array
+                    items:
+                      description: A Context on a Conversation.
+                      allOf:
+                      - type: object
+                        required:
+                        - id
+                        - conversationId
+                        - accountId
+                        - createdAt
+                        properties:
+                          id:
+                            type: string
+                            description: Context ID.
+                            example: conv_context_01k1etx3jbfx88476ccja0889a
+                          conversationId:
+                            type: string
+                            description: Conversation ID.
+                            example: conv_conversation_01k1etx3jbfx88476ccja0889c
+                          accountId:
+                            type: string
+                            description: Account ID.
+                            example: ACaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                          createdAt:
+                            type: string
+                            format: date-time
+                            description: Timestamp when this Context was created.
+                            example: '2026-09-10T14:30:00Z'
+                      - $ref: '#/components/schemas/conversations.v2.context_request'
+                  meta:
+                    type: object
+                    properties:
+                      key:
+                        type: string
+                        example: contexts
+                      pageSize:
+                        type: integer
+                      previousToken:
+                        type: string
+                      nextToken:
+                        type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      summary: Create Context
+      description: 'Create a Context in a Conversation. Contexts are immutable: they
+        can be created or deleted, but not updated.
+
+
+        `data` accepts any JSON object, with no schema enforcement, and is limited
+        to 32 KB serialized.
+
+        A Conversation can hold at most 500 Contexts.
+
+        '
+      tags:
+      - ConversationsV2Context
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      security:
+      - basic_apikey_or_accountsid: []
+      operationId: CreateContextInConversation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: A Context payload.
+              required:
+              - data
+              properties:
+                data:
+                  type: object
+                  additionalProperties: true
+                  description: 'Any JSON object, with no schema enforcement. Limited
+                    to 32 KB serialized.
+
+                    Clients interpret their own data.
+
+                    '
+                  example:
+                    operatorId: LY00000000000000000000000000000000
+                    operatorType: SENTIMENT
+                    trigger: COMMUNICATION
+                    firstCommunicationId: conv_communication_01k1etx3jbfx88476ccja0889b
+                    lastCommunicationId: conv_communication_01k1etx3jbfx88476ccja0889d
+                    result:
+                      label: negative
+            example:
+              data:
+                operatorId: LY00000000000000000000000000000000
+                operatorType: SENTIMENT
+                trigger: COMMUNICATION
+                firstCommunicationId: conv_communication_01k1etx3jbfx88476ccja0889b
+                lastCommunicationId: conv_communication_01k1etx3jbfx88476ccja0889d
+                result:
+                  label: negative
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                description: A Context on a Conversation.
+                type: object
+                properties:
+                  id:
+                    type: string
+                    description: Context ID.
+                    example: conv_context_01k1etx3jbfx88476ccja0889a
+                  conversationId:
+                    type: string
+                    description: Conversation ID.
+                    example: conv_conversation_01k1etx3jbfx88476ccja0889c
+                  accountId:
+                    type: string
+                    description: Account ID.
+                    example: ACaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                  createdAt:
+                    type: string
+                    format: date-time
+                    description: Timestamp when this Context was created.
+                    example: '2026-09-10T14:30:00Z'
+                  data:
+                    type: object
+                    additionalProperties: true
+                    description: 'Any JSON object, with no schema enforcement. Limited
+                      to 32 KB serialized.
+
+                      Clients interpret their own data.
+
+                      '
+                    example:
+                      operatorId: LY00000000000000000000000000000000
+                      operatorType: SENTIMENT
+                      trigger: COMMUNICATION
+                      firstCommunicationId: conv_communication_01k1etx3jbfx88476ccja0889b
+                      lastCommunicationId: conv_communication_01k1etx3jbfx88476ccja0889d
+                      result:
+                        label: negative
+                required:
+                - conversationId
+                - id
+                - data
+                - createdAt
+                - accountId
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /v2/Conversations/{conversationId}/Contexts/{contextId}:
+    servers:
+    - url: https://conversations.twilio.com
+    x-twilio:
+      pathType: instance
+    parameters:
+    - name: conversationId
+      in: path
+      required: true
+      schema:
+        type: string
+      x-twilio:
+        shortDescription: Conversation ID
+        normalizeSid: true
+    - name: contextId
+      in: path
+      required: true
+      schema:
+        type: string
+      x-twilio:
+        shortDescription: Context ID
+        normalizeSid: true
+    get:
+      summary: Fetch Context
+      description: Retrieve a Context.
+      tags:
+      - ConversationsV2Context
+      security:
+      - basic_apikey_or_accountsid: []
+      operationId: FetchContext
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                description: A Context on a Conversation.
+                type: object
+                properties:
+                  id:
+                    type: string
+                    description: Context ID.
+                    example: conv_context_01k1etx3jbfx88476ccja0889a
+                  conversationId:
+                    type: string
+                    description: Conversation ID.
+                    example: conv_conversation_01k1etx3jbfx88476ccja0889c
+                  accountId:
+                    type: string
+                    description: Account ID.
+                    example: ACaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                  createdAt:
+                    type: string
+                    format: date-time
+                    description: Timestamp when this Context was created.
+                    example: '2026-09-10T14:30:00Z'
+                  data:
+                    type: object
+                    additionalProperties: true
+                    description: 'Any JSON object, with no schema enforcement. Limited
+                      to 32 KB serialized.
+
+                      Clients interpret their own data.
+
+                      '
+                    example:
+                      operatorId: LY00000000000000000000000000000000
+                      operatorType: SENTIMENT
+                      trigger: COMMUNICATION
+                      firstCommunicationId: conv_communication_01k1etx3jbfx88476ccja0889b
+                      lastCommunicationId: conv_communication_01k1etx3jbfx88476ccja0889d
+                      result:
+                        label: negative
+                required:
+                - conversationId
+                - id
+                - data
+                - createdAt
+                - accountId
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      summary: Delete Context
+      description: Delete a Context.
+      tags:
+      - ConversationsV2Context
+      security:
+      - basic_apikey_or_accountsid: []
+      operationId: DeleteContext
+      responses:
+        '204':
+          description: No Content
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /v2/ControlPlane/Operations/{id}:
     servers:
     - url: https://conversations.twilio.com
@@ -6246,7 +6663,6 @@ paths:
                   statusUrl: https://conversations.twilio.com/v2/ControlPlane/Operations/proc_job_01h9d8r0vte3hz8tykdj329t7r
                   related:
                     configurationId: cfg_configuration_01h9d8r0vte3hz8tykdj329t7r
-                  error: null
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':

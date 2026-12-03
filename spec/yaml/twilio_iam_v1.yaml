@@ -307,6 +307,41 @@ components:
           type: string
           format: date-time
           description: Creation date of the organization
+    iam.v1.IsvClassificationAccount:
+      type: object
+      description: A field is absent when its data is missing; UNKNOWN is a value,
+        not an absence
+      properties:
+        pcp:
+          type: object
+          description: The classification from the approved PCP
+          properties:
+            value:
+              type: string
+              enum:
+              - ISV
+              - NOT_ISV
+              - UNKNOWN
+            evaluated_at:
+              type: string
+              format: date-time
+              description: When the PCP was approved
+        preclassification:
+          type: object
+          description: The classification from the research of the account's email
+            domain
+          properties:
+            value:
+              type: string
+              enum:
+              - ISV
+              - ISV_WITH_OWN_TRAFFIC
+              - NOT_ISV
+              - UNKNOWN
+            evaluated_at:
+              type: string
+              format: date-time
+              description: When the domain was researched
     iam.v1.OrganizationToJoin:
       type: object
       properties:
@@ -1102,6 +1137,86 @@ components:
           - active
           - inactive
           - suspended
+    iam.v1.AccountInvitationRequest:
+      type: object
+      description: Invite users to the account of the access token. The account is
+        taken from the token and cannot be set in the body.
+      properties:
+        emails:
+          type: array
+          description: Email addresses to invite. An address that is not valid is
+            reported for that email in the response, not as a 400.
+          items:
+            type: string
+            maxLength: 160
+          uniqueItems: true
+          minItems: 1
+          maxItems: 10
+        roleSids:
+          type: array
+          items:
+            type: string
+            format: IamRoleSid
+            example: IX00000000000000000000000000000000
+            pattern: ^IX[0-9a-fA-F]{32}$
+          uniqueItems: true
+          minItems: 1
+          maxItems: 5
+      required:
+      - emails
+      - roleSids
+    iam.v1.AccountInvitationCreateResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              email:
+                type: string
+                format: email
+              accountInvites:
+                type: boolean
+    iam.v1.AccountInvitationRole:
+      type: object
+      properties:
+        sid:
+          type: string
+          format: IamRoleSid
+          example: IX1234567890abcdef1234567890abcdef
+          pattern: ^IX[0-9a-fA-F]{32}$
+        name:
+          type: string
+          example: Administrator
+        description:
+          type: string
+          example: Full access to the account.
+    iam.v1.AccountInvitationValidateResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        emails:
+          type: array
+          items:
+            type: object
+            properties:
+              email:
+                type: string
+                format: email
+              type:
+                type: string
+                description: Validation result type
+                enum:
+                - OK
+                - UNVERIFIED_DOMAIN
+                - MANAGED_BY_SAME_ORG
+                - MANAGED_BY_DIFFERENT_ORG
+                - INVALID_FORMAT
+              error:
+                type: string
+                nullable: true
     iam.v1.InvitedUser:
       type: object
       properties:
@@ -1343,12 +1458,97 @@ components:
             the other modes.
       required:
       - mode
+    iam.v1.organization.AgentAccountAccessRequest:
+      type: object
+      description: Which accounts a category's agents may reach. The mode and the
+        list must agree.
+      properties:
+        mode:
+          type: string
+          enum:
+          - ALL_ACCOUNTS
+          - SPECIFIC_ACCOUNTS
+          description: ALL_ACCOUNTS, every account and subaccount of the organization,
+            including ones created later. SPECIFIC_ACCOUNTS, only the accounts in
+            accountSids and their subaccounts. A chosen account covers its subaccounts,
+            so a subaccount is not listed.
+        accountSids:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items:
+            type: string
+            pattern: ^AC[a-zA-Z0-9]{32}$
+          description: The main accounts, from 1 to 20. A subaccount is a 400, choose
+            its parent. Replaces the saved list. Required and not empty for SPECIFIC_ACCOUNTS
+            (to take the limit off, send ALL_ACCOUNTS), empty or absent for ALL_ACCOUNTS.
+      required:
+      - mode
+    iam.v1.organization.AgentAccountAccessAccount:
+      type: object
+      description: An account a category's agents may reach.
+      properties:
+        account_sid:
+          type: string
+          pattern: ^AC[a-zA-Z0-9]{32}$
+        friendly_name:
+          type: string
+          nullable: true
+          description: The account's friendly name. Null when it could not be read.
+        account_type:
+          type: string
+          nullable: true
+          enum:
+          - ACCOUNT
+          - SUBACCOUNT
+          description: Whether the account is a subaccount of another. The chosen
+            accounts are main accounts, so this is ACCOUNT. Null when it could not
+            be read.
+        added_by:
+          type: string
+          nullable: true
+          description: The name of the user who added the account to the selection,
+            looked up when the selection is read. Null for an account chosen before
+            this was recorded, or when the name could not be looked up.
+        added_by_sid:
+          type: string
+          nullable: true
+          pattern: ^US[a-zA-Z0-9]{32}$
+          description: The SID of the user who added the account to the selection.
+            Null for an account chosen before this was recorded. An account that stays
+            in the selection when it is saved again keeps its added_by_sid.
+        date_added:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the account was added to the selection. Null for an account
+            chosen before this was recorded.
+      required:
+      - account_sid
+    iam.v1.organization.AgentAccountAccess:
+      type: object
+      description: Which accounts a category's agents may reach.
+      properties:
+        mode:
+          type: string
+          enum:
+          - ALL_ACCOUNTS
+          - SPECIFIC_ACCOUNTS
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/iam.v1.organization.AgentAccountAccessAccount'
+          description: The accounts, ordered by account_sid. Empty for ALL_ACCOUNTS.
+      required:
+      - mode
+      - accounts
     iam.v1.organization.AgentPermissionsRequest:
       type: object
       minProperties: 1
       description: The parts to change. A part left out keeps its setting, and at
-        least one part is required. A part the category does not have is a 400, so
-        CLI takes account only.
+        least one part is required, accountAccess counting as a part. A part the category
+        does not have is a 400, so CLI takes account only, and accountAccess is allowed
+        for CLI and MCP alike.
       properties:
         type:
           type: string
@@ -1363,6 +1563,8 @@ components:
           $ref: '#/components/schemas/iam.v1.organization.AgentPermissionPart'
         user:
           $ref: '#/components/schemas/iam.v1.organization.AgentPermissionPart'
+        accountAccess:
+          $ref: '#/components/schemas/iam.v1.organization.AgentAccountAccessRequest'
     iam.v1.organization.AgentPermissions:
       type: object
       description: What any agent of the category may do in the organization. A part
@@ -1395,9 +1597,49 @@ components:
           - account
           - organization
           - user
+        account_access:
+          $ref: '#/components/schemas/iam.v1.organization.AgentAccountAccess'
       required:
       - account
       - pools
+      - account_access
+    iam.v1.organization.KnownAgentClient:
+      type: object
+      description: An agent the service knows, which an admin can register by its
+        URL.
+      properties:
+        name:
+          type: string
+          description: The agent's name. The client_name its CIMD document publishes,
+            read when the service started, else the name the domain of its URL gives.
+        url:
+          type: string
+          format: uri
+          description: The agent's CIMD document URL, to send as clientUrl when registering
+            it.
+        registered:
+          type: boolean
+          description: True when the caller's organization has a registration for
+            the URL, enabled or disabled.
+      required:
+      - name
+      - url
+      - registered
+    iam.v1.organization.KnownAgentClients:
+      type: object
+      description: The agents each CIMD category knows.
+      properties:
+        known_clients:
+          type: object
+          description: The known agents by CIMD category, MCP and CLI. Every configured
+            category is present, with an empty list when it knows none. Agents are
+            in the order the service lists them.
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/iam.v1.organization.KnownAgentClient'
+      required:
+      - known_clients
     iam.v1.organization.vendoroauthapp:
       type: object
       properties:
@@ -2249,6 +2491,16 @@ components:
           description: The date the batch reached a terminal state, given in RFC 3339
             format.
           example: '2026-07-27T12:10:00Z'
+    iam.v1.SubaccountCount:
+      type: object
+      required:
+      - count
+      properties:
+        count:
+          type: integer
+          format: int64
+          description: The number of active subaccounts of the authenticated account.
+          example: 3
     iam.v1.SubaccountBatchAccepted:
       type: object
       required:
