@@ -1,6 +1,465 @@
 twilio-oai changelog
 ====================
 
+[2026-12-03] Version 2.12.0
+---------------------------
+**Twiml**
+- Add `callerDisplayName` attribute to `<Dial>` verb for SIP From display name
+- Add support for `<Failover>` noun with `<Language>` children under `<ConversationRelay>`, and `turnMinSilence` attribute to `<ConversationRelay>`
+
+**Accounts**
+- Update SMS Pumping Protection API `ProtectionMode` values to `sms-pumping-protection` and `disabled`
+- Change library and docs visibility of the SMS Pumping Protection API to public
+
+**Api**
+- Added optional parameter `CallerDisplayName` for create call api
+
+**Audiences**
+- ## 2026-11-16
+- **Added 8 new path(s)**:
+- `/preview/Audiences` (AdminListAudiences)
+- `/preview/Audiences/{audienceId}` (AdminFetchAudience)
+- `/preview/Audiences/{audienceId}/AudienceOperations` (AdminListAudienceOperations)
+- `/preview/AudienceSnapshots` (AdminListAudienceSnapshots)
+- `/preview/AudienceSnapshots/{audienceSnapshotId}` (AdminFetchAudienceSnapshot)
+- `/preview/AudienceSnapshots/{audienceSnapshotId}/AudienceOperations` (AdminListAudienceSnapshotOperations)
+- `/preview/AudienceOperations/{audienceOperationId}` (AdminFetchAudienceOperation)
+- `/preview/AudienceOperations` (AdminListAccountAudienceOperations)
+- ## 2026-12-02
+- Schema elements are now identified by `id` instead of `name` + `kind`:
+- `FetchSchema` moves from `/preview/Audiences/Schemas/{name}` to `/preview/Audiences/Schemas/{id}`
+- `SchemaElement`, `SchemaDefinition` and `SchemaRef` drop `kind` and `name`, and gain required `id`, `displayName` and `tags`
+- `ListSchemas` filters by `tags` (for example `tags=category:TRAIT_GROUP`) instead of `kind`
+- Added `SchemaTags` and `SchemaTypeId`, and removed `SchemaElementKind`
+- Removed `storeType` from `Audience`
+- Removed `storeType` from `AudienceSnapshot.source` when the snapshot was taken directly from a store (the source is now `AudienceStoreSource`: `storeId` + `criteria`)
+- Moved `ListSchemas` and `ValidateSchema` under the `Audiences` tag (previously `Schemas`)
+- ## 2026-12-01
+- Removed `stage-us1` from `supportedRealms` of the ComputedTrait operations (they stay dev-only)
+- **Breaking changes**:
+- `ListAudiences`: removed the `storeType` query parameter; filter by `storeId` alone
+- `FetchAudienceSnapshot`: the response is the `AudienceSnapshot` itself, no longer wrapped in `{"audienceSnapshot": ...}` (`AudienceSnapshotDetailResult` is removed)
+- **Content updates**:
+- `ListAudienceSnapshotProfiles`: `profiles` has `maxItems: 1000`
+- Path parameters (`audienceId`, `audienceSnapshotId`, `audienceOperationId`, `cohortId`, `cohortSnapshotId`, `cohortOperationId`, `computedTraitDefinitionId`, `computedTraitId`, `computedTraitOperationId`) reference their ID schema and carry its description, instead of a plain string
+- Updated description for `ListAudiences` and the `StoreId` and `Tags` parameters (no `storeType` pairing)
+- Shared error, pagination and count examples and descriptions use Audience wording (`/preview/Audiences` instances, `audienceNotFound`, `meta.key: audiences`, `ProfileCount` and `PartitionCount`, and `CreateAudienceSnapshot` in the daily rate-limit headers)
+- ## 2026-11-25
+- Added `stage-us1` to `supportedRealms` of the Audiences, AudienceSnapshots and AudienceOperations operations and the ComputedTrait operations (enable the public API in stage)
+- **Content updates**:
+- Added parameter(s) to `UpdateAudience`: Idempotency-Key
+- Added parameter(s) to `DeleteAudience`: Idempotency-Key
+- ## 2026-11-18
+- **Added 3 new path(s)**:
+- `/preview/Audiences/Schemas` (ListSchemaElements)
+- `/preview/Audiences/Schemas/{name}` (FetchSchema)
+- `/preview/Audiences/SchemaValidations` (CreateSchemaValidations)
+- **Added 6 new path(s)**:
+- `/preview/Audiences` (ListAudiences, CreateAudience)
+- `/preview/Audiences/{audienceId}` (FetchAudience, UpdateAudience, DeleteAudience)
+- `/preview/AudienceSnapshots` (ListAudienceSnapshots, CreateAudienceSnapshot)
+- `/preview/AudienceSnapshots/{audienceSnapshotId}` (FetchAudienceSnapshot, DeleteAudienceSnapshot)
+- `/preview/AudienceSnapshots/{audienceSnapshotId}/Profiles` (ListAudienceSnapshotProfiles)
+- `/preview/AudienceOperations/{audienceOperationId}` (FetchAudienceOperation)
+- ## 2026-11-16
+- **Added 6 new path(s)**:
+- `/preview/ComputedTraitDefinitions` (ListComputedTraitDefinitions)
+- `/preview/ComputedTraitDefinitions/{computedTraitDefinitionId}` (FetchComputedTraitDefinition)
+- `/preview/ComputedTraits` (ListComputedTraits, CreateComputedTrait)
+- `/preview/ComputedTraits/{computedTraitId}` (FetchComputedTrait, UpdateComputedTrait, DeleteComputedTrait)
+- `/preview/ComputedTraits/{computedTraitId}/Status` (FetchComputedTraitStatus)
+- `/preview/ComputedTraitOperations/{computedTraitOperationId}` (FetchComputedTraitOperation)
+
+**Conversations**
+- Add Contexts endpoints (create, list, fetch, delete) under Conversations v2 (dev-us1, beta)
+
+**Destinations**
+- ## 2026-11-30
+- **Added 1 new path(s)**:
+- `/v1/ControlPlane/Subscriptions/{subscriptionId}/Mappings` (FetchSubscriptionMappings, UpdateSubscriptionMappings)
+
+**Iam**
+- Added the nullable added_by (the name of the user, looked up when read), added_by_sid and date_added to each account of account_access in the GET and PUT /v1/Organization/AgentsRegistration/Permissions response: who added the account to the selection and when. An account that stays in the selection keeps all three when it is saved again, and an account chosen before this was recorded has null for all three
+- Changed the refusals of POST /v1/Organization/AgentsRegistration to status 400 with code 70001 and an error_type (AGENT_ALREADY_REGISTERED, AGENT_REGISTERED_IN_OTHER_CATEGORY, AGENT_CLIENT_URL_INVALID, AGENT_TYPE_INVALID or AGENT_TYPE_NOT_ALLOWED_FOR_URL), so Console shows the message to the admin. A URL that is already registered was a 409 with code 1308, and the 409 response is removed; the other refusals were a 400 with a generic code, so only their code changes. The messages are unchanged, and 403 and 404 are unchanged. A consumer that matches the 409 or the old code has to match 400 and error_type instead
+- Added accountAccess (mode ALL_ACCOUNTS or SPECIFIC_ACCOUNTS, with up to 20 accountSids) to the PUT /v1/Organization/AgentsRegistration/Permissions request, to limit the agents of a CIMD category to chosen accounts, and account_access (the mode and the accounts, each with its name and type) to the GET and PUT responses, and AGENT_NOT_ENABLED_FOR_ACCOUNT to the error_type of a GET /v1/Account/AuthorizedApps 401. A chosen account covers its subaccounts, so accountSids takes main accounts only (a subaccount is a 400) and a subaccount of a chosen account is not refused
+- Added the GET /v1/Organization/AgentsRegistration/KnownClients route (dev-us1, stage-us1, prod-us1): the agents each CIMD category, MCP and CLI, knows, with each one's name, its CIMD document URL and whether the caller's organization has registered it, so a screen can offer them instead of asking an admin to paste a URL. Not paged. The caller must be an agent admin in the organization, as for the list of registrations
+- Added the nullable is_subaccount to the account of an MCP or CLI connection in GET /v1/Account/AuthorizedApps/{consentSid}, GET /v1/Account/AuthorizedApps/list, GET /v1/Organization/AuthorizedApps/{consentSid} and GET /v1/Organization/AuthorizedApps: true for a subaccount, false for a main account, null when the account could not be read. The Organization endpoints return it once id-oauth-provider runs with the authorizer client that carries it; until then it is null
+- Changed the 404 body of GET /v1/Account/AuthorizedApps, for an oidcLoginState whose auth flow is unknown, expired or already finished (an MCP agent and an OAuth application alike): the code is now 70001 instead of the generic not-found code, the message is "This consent request has expired or was already completed", and the body adds error_type AUTH_FLOW_NOT_FOUND. The status stays 404. A consumer that matches on the old not-found code for this response has to match 70001 or the status instead
+- Added the MCP agent consent fields to GET /v1/Account/AuthorizedApps: agent, account, organization, sections (the offered permissions per context) and redirect, and a 401 body with redirect and client_id when the account is on the Legacy Console, has no organization, or its organization is not in the MCP private beta or has not registered or enabled the agent (code 70001 for all four; error_type says which: ACCOUNT_NOT_ON_ONE_CONSOLE, ACCOUNT_NOT_IN_ORG, AGENT_PRIVATE_BETA_DISABLED or AGENT_NOT_ENABLED_IN_ORG, and the last two also carry organization_sid and organization_friendly_name). oauth_app_sid, client_sid, consent_state and app_permissions are now nullable, since an MCP agent response does not use them
+
+**Insights**
+- Added `CONTAINS` and `NOT_CONTAINS` filter operators to Query and QueryJobs.
+
+**Instrumentation**
+- ## 2026-12-02
+- **CreateInsightsQueryResults enabled in `stage-us1`**: `POST /v1/Insights/Query` sets its own `supportedRealms` (`dev-us1`, `stage-us1`) and enables IAM in `stage-us1`. Still behind `api.events-ingress.enabled`. The spec default stays `dev-us1`, so no other operation changes
+- ## 2026-12-01
+- **Control Plane and BehavioralEvents enabled in `stage-us1`**: every `/v1/ControlPlane/*` operation, CreateBehavioralEvents and its preflight set their own `supportedRealms` (`dev-us1`, `stage-us1`); the Control Plane operations also enable IAM in `stage-us1`. The spec default stays `dev-us1`, so no other operation changes
+- ## 2026-11-18
+- **Added CreateInsightsQueryResults** (`dev-us1`, behind `api.events-ingress.enabled`): `POST /v1/Insights/Query` queries event counts for an account's event producers with the Insights Platform's DataMart query contract over the `EventCounts` cube. Rest Proxy rewrites it to `/v1/DataMart/Query` on `events-domain`. IAM operation `POST-/v1/Insights/Query`
+- Added the `EventStats` tag, the `BehavioralEventsQueryRequest`, `BehavioralEventsQueryResponse`, `InsightsQueryRequest`, `InsightsQueryResponse`, `QueryDefinition`, `InsightsPaginationMeta` and `InsightsErrorResponse` schemas, and the `BehavioralEventsBadRequestError` and `BehavioralEventsInternalServerError` responses. 400 and 500 return insights-api's error body (`code` is the HTTP status), declared with v0.1's optional `more_info` and `status`
+- Results come back in one page of up to `pageSize` rows (no page token on this route); send `pageSize=1000`. `meta.pageSize` is the size requested
+- ## 2026-11-16
+- **CreateBehavioralEvents CORS preflight allows `Content-Encoding`** (`dev-us1`): the OPTIONS response for `/v1/EventProducers/{producerId}/BehavioralEvents` adds `Content-Encoding` to `Access-Control-Allow-Headers`, so browsers can send gzip bodies, and sets `Access-Control-Max-Age: 600` so browsers cache the preflight for 10 minutes
+- **CreateBehavioralEvents 429s expose `Retry-After` to browsers** (`dev-us1`): `restProxyCorsHeadersOverride: false` on the POST. rest-proxy keeps CORS headers the downstream sends and adds its missing defaults (such as `Access-Control-Allow-Origin`) to every response, including 429s. The gateway's 429 sets `Access-Control-Expose-Headers: ETag, Twilio-Request-Id, Retry-After` (events-domain #229), so this only applies to 429s from the gateway's rate limiter
+
+**Intelligence**
+- Added admin `GET /v1/RedactionConfigurations` and `GET /v1/RedactionConfigurations/{id}` (read-only, OneAdmin)
+- Exposed admin `GET /v1/RedactionConfigurations` and `GET /v1/RedactionConfigurations/{id}` in prod-us1
+
+**Knowledge**
+- ## 2026-11-18
+- **Content updates**:
+- `AdminCreateKnowledgeMigrationRetry`: optional `kind` (`retry` or `repair`) in the request; with `repair` the dry run returns a `RepairPlan` and the start returns a `RepairRun`; new 422 reasons `NOT_CND_PRIMARY_OR_CND_ONLY` and `NOTHING_TO_REPAIR` (real run only; a dry run with nothing to repair returns the plan with `toRepair` 0)
+- `AdminFetchKnowledgeMigrationRetry`: returns a `RepairRun` for the handle of a repair
+- Added schemas: RepairSkipReason, RepairCounts, RepairRecord, RepairPlanBody, RepairPlan, RepairRunRecord, RepairRun
+- Added properties to `RetryCreate`: kind
+
+**Lookups**
+- Replace the `Next` query parameter and `next` response field of `GET /v2/Jobs` with the `PageToken` query parameter and `metadata` (`next_page_token`, `previous_page_token`, `page_size`) in the response **(breaking change)**
+- Add `POST /v2/PhoneNumbers/Query` endpoint to lookup a phone number sending all the inputs in the request body
+
+**Memory**
+- ## 2026-11-26
+- **Added 4 new path(s)** for Entities:
+- `/v1/Stores/{storeId}/Entities` (ListEntities, CreateEntities)
+- `/v1/Stores/{storeId}/Entities/Query` (CreateEntitiesQuery)
+- `/v1/Stores/{storeId}/Entities/{entityId}` (FetchEntity, UpdateEntity, DeleteEntity)
+- `/v1/Stores/{storeId}/Entities/{entityId}/ReferencedBy` (ListEntityReferencedBy)
+- The endpoints are in preview, hidden from the helper libraries and gated behind the `api.sierra.enabled` beta feature.
+
+**Segment**
+- ## 2026-11-19
+- Add Query Athena routes through the oneadmin-gateway DB service: `POST /v1/Segment/Db/Athena/Queries`, `POST /v1/Segment/Db/Athena/Queries/{QueryId}/Results`, `GET /v1/Segment/Db/Athena/Queries/{QueryId}/Csv`, `GET /v1/Segment/Db/Athena/Stored/ListTables`
+- Warehouse Tool CLI parity: remove `POST /v1/Segment/WarehouseTool/Warehouses/{WarehouseId}/Schemas/DisableCollections` (use `Schemas/UpdateCollections` with `disable`)
+- Warehouse Tool: `run_id` is optional on `GET .../Sync` and `GET .../Sync/Tasks`; `source`, `collection` and `date` are required on `GET /Objects/Get`, `/Objects/Count` and `/Objects/Changes` (`internal_id` also required on Get); `backfill_id` is required on `GET /Backfill`
+- Warehouse Tool: `Backfill/Start` takes `notify` as a boolean and `allowed_tables` as an array of strings; document from/to vs full rules; `Feature/Enable` requires `project` when `profile_sync` is true; document `Schemas/Update` and `Schemas/UpdateCollections` enable/disable/type rules
+
+**Serverless**
+- Add Build Status Details endpoint
+
+**Verify**
+- Add `Risk.TelemetryId` optional parameter on Verification creation to request a device risk evaluation.
+- Add `risk_response` to the Verification resource, the outcome of the device risk evaluation (`allow`, `block`, `unavailable` or `error`), recorded on Verification creation when an evaluation was requested and returned by create, fetch and update. Omitted when no evaluation was requested.
+- Document the 403 (`60413`) returned on Verification creation when the device risk evaluation blocks it and the service enforces the result.
+
+
+[2026-11-17] Version 2.11.1
+---------------------------
+**Twiml**
+- Add `conversation_id` and `conversation_configuration` attributes to `<ConversationRelay>` and `<Transcription>` nouns
+- Add support for `<MediaFilter>` noun under `<Start>` and `<Stop>` verbs
+
+**Accounts**
+- Enable the Compliance Signals Check API in prod.
+- Add Compliance Signals Check API
+
+**Audiences**
+- ## 2026-11-04
+- **Content updates**:
+- Updated description for `AdminListOperations`
+- Updated description for `AdminListCohorts`
+- Updated description for `AdminListCohortSnapshots`
+- Updated description for `AdminFetchCohortOperation`
+- Updated description for `AdminListSnapshotOperations`
+- Updated description for `AdminListCohortOperations`
+- Updated schema description for `OperationStatus`
+- Added properties to `Cohort`: cohortId
+- Updated schema description for `CohortOperationResult`
+- Updated schema description for `CohortOperation`
+- ## 2026-11-04
+- **Content updates**:
+- Updated description for `ListCohorts`
+- Updated description for `UpdateCohort`
+- Updated description for `DeleteCohort`
+- Updated description for `ListCohortSnapshots`
+- Updated description for `CreateCohortSnapshot`
+- Updated description for `DeleteCohortSnapshot`
+- Updated description for `FetchCohortOperation`
+- Updated schema description for `OperationStatus`
+- Added properties to `Cohort`: cohortId
+- Updated schema description for `CohortOperationResult`
+- ...and 1 more changes
+
+**Destinations**
+- ## 2026-11-10
+- **Content updates**:
+- Updated description for `TriggerReplay`
+- Updated description for `FetchReplayStatus`
+- ## 2026-11-10
+- Minor updates (formatting, metadata)
+
+**Iam**
+- Added the optional clientSid query parameter to GET /v1/Account/AuthorizedApps/list: keeps only the items of one application or agent by the item's client_sid (for an MCP or CLI connection, the agent's registration_sid), an exact match like the one GET /v1/Organization/AuthorizedApps already has. A value that is not an OAuth app SID is a bad request
+- Added the optional app_permissions and allowed_permissions to the response of GET /v1/Organization/AuthorizedApps/{consentSid}, for an OAuth application: what the application is configured for and what the organization allowed it, as the account detail already has. The response is the new iam.v1.organization-consent-detail, iam.v1.consent plus those two fields, so the lists are unchanged. Both are empty arrays for an MCP or CLI connection, whose grant is in sections. Added offered to each of the sections of an MCP or CLI connection: what consent would offer the context now (the pool narrowed by the organization's agent permissions and by what the user who consented holds), worked out when the detail is fetched, so the detail page can show the full set and tick what the mode, read and write grant. It is nullable: empty on a list and when the detail could not read it, null when the service that answered does not return it yet, so the spec can be deployed before the services. GET /v1/Account/AuthorizedApps/{consentSid} returns it too, on the sections of an MCP or CLI connection (iam.v1.account-consent-detail), so any admin of the account sees it, including permissions the consenting user held but did not select
+- Added the CIMD category type (MCP or CLI) to the POST /v1/Organization/AgentsRegistration request, where the Twilio CLI's URL may be registered as CLI only and any other URL as MCP only, and a type left out is taken from the URL and cimd_category to its response, a type query parameter to GET and a type to the PUT /v1/Organization/AgentsRegistration/Permissions request, whose organization and user parts are null for CLI, and CLI to the GET /v1/Account/AuthorizedApps type
+
+**Instrumentation**
+- ## 2026-11-10
+- Synced with the instrumentation Control Plane spec (dev-us1, stage-us1):
+- Replaced `/v1/ControlPlane/EventProducers/{producerId}/EventSchemas` (AdminListEventProducerSchemaAttachments) with `/v1/ControlPlane/EventProducers/{producerId}/EventSchemaAttachments` (AdminListEventSchemaAttachments); items carry `attachmentId` and `eventName`, the list key is `eventSchemaAttachments`
+- Event schemas: `definition { type, eventName, eventProperties }` and typed `eventIdentifiers` replace `name`, `type`, `identifiers` and `properties`; no `deletedAt`
+- Event producers: removed Memory Store `storeIds` and `NO_STORE` readiness
+- `EventSchemaProperty.key` has `minLength: 1`
+- Updated descriptions and transaction tests
+- ## 2026-11-10
+- **Control Plane synced with the events-domain spec after the API review** (`dev-us1`):
+- Schema attachments are their own sub-resource with an `attachmentId`:
+- Replaced `/v1/ControlPlane/EventProducers/{producerId}/EventSchemas` (AttachEventProducerSchemaVersion, ListEventProducerSchemaAttachments) with `/v1/ControlPlane/EventProducers/{producerId}/EventSchemaAttachments` (CreateEventSchemaAttachment, ListEventSchemaAttachments); the list key is `eventSchemaAttachments`
+- Replaced `DELETE /v1/ControlPlane/EventProducers/{producerId}/EventSchemas/{schemaId}/Versions/{version}` (DetachEventProducerSchemaVersion) with `DELETE /v1/ControlPlane/EventProducers/{producerId}/EventSchemaAttachments/{attachmentId}` (DeleteEventSchemaAttachment); an unknown or already-detached id is `404` `550118`
+- Event schemas: the type and its fields move into `definition { type, eventName, eventProperties }` in create and in responses; PatchEventSchema sends any of `description`, `eventIdentifiers` and `definition { eventProperties }`
+- Removed DeleteEventSchema and `deletedAt`; schemas and versions aren't deleted
+- `550106` is returned only by DeleteEventProducer
+- PatchEventSchema: `definition` needs `eventProperties` (`minProperties: 1`); new `400` examples. CreateEventSchema: `eventProperties` on an auto capture schema returns the same `400` message as PatchEventSchema
+- `EventSchemaProperty.key` has `minLength: 1`
+- Replaced the `CustomEventSchemaCreate`, `AutoCaptureEventSchemaCreate`, `CustomEventSchemaUpdate`, `AutoCaptureEventSchemaUpdate` and `EventProducerSchemaAttach*` components with `EventSchemaDefinition`, `CustomEventSchemaDefinition`, `AutoCaptureEventSchemaDefinition`, `EventSchemaUpdateDefinition`, `EventSchemaDefinitionView` and `EventSchemaAttachment*`
+- Updated descriptions, examples and transaction tests
+- ## 2026-11-06
+- **Event ingestion moves to the BehavioralEvents request shape** (`dev-us1`), matching the deployed events-api:
+- Replaced `POST /v1/EventSources/{sourceId}/Batch` (IngestEventBatch) with `POST /v1/EventProducers/{producerId}/BehavioralEvents` (CreateBehavioralEvents); the old path is no longer served
+- The body is `events` (1 to 8 `BehavioralEvent`s, each with `eventId`, `sessionId`, `anonymousId`, `index`, `occurredAt`, `schemaName`, optional `schemaVersion`, `identifiers` and `properties`) instead of `batch`
+- Added the optional `Content-Encoding: gzip` header, the `403` disabled-producer response (`550052`) and the write-key `401` codes (`20401`, `550050`)
+- Removed the now-unused `Event`, `DeviceContext`, `SessionContext`, `InstrumentationContext`, `EventBatchRequest`, `EventBatchResponse` and `EventBatchSuccess` components
+- **Control Plane synced with the events-domain spec** (`dev-us1`):
+- Removed `/v1/ControlPlane/Operations/{operationId}` (FetchControlPlaneOperationStatus, with its `Retry-After` header) and DeleteEventSchemaVersion; every Control Plane operation is synchronous
+- Removed Memory Store: `storeIds` on event producers and `NO_STORE` readiness; readiness is `NO_SCHEMA` or `READY`
+- Event schemas: `name`, `identifiers` and `properties` renamed to `eventName`, `eventIdentifiers` and `eventProperties`; identifiers are `{ key, dataType }` (`STRING` or `NUMBER`), 1 to 5, and are not repeated in `eventProperties`
+- Schema attachments: `schemaName` renamed to `eventName`
+- DeleteEventProducer `409` is `550106` (schema version attached), replacing `550107` (Memory Store attached); DeleteEventSchema no longer returns `550103`; PatchEventSchema `409` adds `550111` for the version limit
+- Updated descriptions, examples and transaction tests
+
+**Knowledge**
+- ## 2026-11-05
+- **Added 3 new path(s)**:
+- `/v2/ControlPlane/KnowledgeMigrations/{accountSid}/FailedRecords` (AdminListKnowledgeMigrationFailedRecords)
+- `/v2/ControlPlane/KnowledgeMigrations/{accountSid}/Retries` (AdminCreateKnowledgeMigrationRetry)
+- `/v2/ControlPlane/KnowledgeMigrations/{accountSid}/Retries/{retryId}` (AdminFetchKnowledgeMigrationRetry)
+
+**Memory**
+- ## 2026-11-09
+- Added `PatchProfileTraits` (`PATCH /v1/Stores/{storeId}/Profiles/{profileId}/Traits`) to create or
+- update up to 100 traits on a profile in one request, optionally recording where each value came from
+- (`source`) and when it was observed (`occurredAt`). Setting a value to `null` removes the trait. The
+- endpoint is hidden from the helper libraries and gated behind the `api.memory.2026Q3` beta feature.
+- `ListProfileTraits` now returns `source` on each trait (behind the `api.memory.2026Q3` beta feature), when one was set.
+- Additive and backwards compatible: existing request and response fields are unchanged.
+- ## 2026-11-06
+- Documented the `409` response on `CreateProfile`, returned when an identifier belongs to a profile
+- that is pending deletion. The `Conflict` response now includes a `Retry-After` header with the
+- number of seconds to wait before retrying.
+
+**Routes**
+- Add `GET`/`POST` `/v3/RcsAgents/{agentId}` to assign and fetch the Inbound Processing Region for RCS agents
+- Set SDK and docs visibility of `GET`/`POST` `/v3/RcsAgents/{agentId}` to `private`, maturity to `preview`
+
+**Segment**
+- ## 2026-11-17
+- Add Warehouse Tool routes under `/v1/Segment/WarehouseTool` (read, run/replay/backfill, feature and schema updates, stop task, SQL sessions)
+- ## 2026-11-11
+- Add Cob routes: `DELETE /v1/Segment/Cob/Records/{Family}/{Name}`, `POST /v1/Segment/Cob/Records`, `POST /v1/Segment/Cob/Records/{Family}/{Name}/Clone`
+
+**Trusthub**
+- Document the 409 (error code 60736) returned by DELETE /v1/CustomerProfiles/{CustomerProfileSid}/ChannelEndpointAssignments/{Sid} and DELETE /v1/TrustProducts/{TrustProductSid}/ChannelEndpointAssignments/{Sid} when a Branded Calling trust product still depends on the phone number.
+
+
+[2026-11-05] Version 2.11.0
+---------------------------
+**Twiml**
+- Add ElevenLabs voices to `<Say>` verb.
+- Add `partialPromptOnHangup`, `eagerEotThreshold`, `asrSmartFormat`, `ttsTextNormalization`, `ttsLanguageTextNormalization`, `elevenlabsLanguageTextNormalization`, `includeInPrompt`, `customerName`, `applicationReconnect`, `echoPromptFiltering`, `turnDetection` attributes to `<ConversationRelay>`, and `hints`, `asrSmartFormat`, `ttsTextNormalization`, `ttsLanguageTextNormalization` attributes to `<Language>`
+
+**Api**
+- # API Changes
+- ## 2026-09-22
+- Simplified the `criteria` field description.
+- ## 2026-09-18
+- Moved `readOnly` on the snapshot count fields (`profileCount`, `partitionCount`) from the shared schema to the response usage sites, so the counts stay read-only in responses (no change for API consumers).
+- ## 2026-09-17
+- Renamed 3 `Get*` operations to `Fetch*` to match the operationId standard: `FetchCohort`, `FetchSnapshot`, `FetchOperation`.
+- Removed the unused `ExpressionId` schema and made the operation error example cohort-native, so no `aud_` identifiers remain in the spec.
+- Kept `libraryVisibility: hidden` across the whole surface (info, path items, and operations).
+- ## 2026-09-08
+- Removed the deprecated header-based-versioning unified specs, consolidating audiences onto the path-based `api.twilio.com/v1` surface.
+- ## 2026-08-31
+- Published the unified audiences spec at `api.twilio.com/v1`.
+- ## 2026-08-26
+- Fixed the Cohort operation response mapping in the unified audiences API.
+- ## 2026-08-19
+- Migrated the unified audiences spec to the Cohort surface (Audiences renamed to Cohorts).
+- Switched `downstreamServiceName` to `audiences-domain`.
+- ## 2026-08-05
+- Added the `api.unified.version.preview` beta feature.
+- Made the unified APIs available in prod us1.
+- ## 2026-07-30
+- Fixed example values.
+- ## 2026-07-29
+- Added the initial version of the audiences API to the unified APIs.
+- ## 2026-07-20
+- Deployed the audiences-domain OAS to the dev edge.
+- ## 2026-07-06
+- Added the prod-us1 realm to the audiences public API.
+- ## 2026-06-23
+- Changed the `storeType` enum from `MEMORA` to `TWILIO`.
+- ## 2026-05-04
+- Added the stage-us1 realm and `x-rate-limit` to the audiences API.
+- ## 2026-04-08
+- Added the initial audiences endpoints.
+- # API Changes
+- ## 2026-10-28
+- Enabled the Redaction Configurations and Redaction Catalog resources in prod-us1.
+- ## 2026-10-27
+- Enabled the Redaction Configurations and Redaction Catalog resources in stage-us1.
+- ## 2026-09-28
+- Added the Redaction Configurations resource (`/v1/RedactionConfigurations`) as a private beta in dev-us1, gated by the `api.redaction.enabled` beta feature.
+- Added the Redaction Catalog resource (`/v1/RedactionCatalog`), under the same beta feature. It is restricted to One Console.
+- Add `ApplicationSid` parameter to TwimlSession and TwimlProcess Create endpoints
+
+**Audiences**
+- ## 2026-10-23
+- **Content updates**:
+- Updated description for `AdminFetchRecord`
+- Updated description for `AdminListCohorts`
+- Updated description for `AdminListCohortSnapshots`
+- Updated description for `AdminFetchCohortOperation`
+- Updated description for `AdminListSnapshotOperations`
+- Updated schema description for `OperationStatus`
+- Added properties to `Cohort`: tags
+- Removed properties from `Cohort`: labels
+- Added properties to `CohortSnapshot`: tags
+- Removed properties from `CohortSnapshot`: labels
+- ## 2026-10-23
+- **Content updates**:
+- Updated description for `ListCohorts`
+- Updated description for `CreateCohort`
+- Updated description for `UpdateCohort`
+- Updated description for `ListCohortSnapshots`
+- Updated description for `CreateCohortSnapshot`
+- Updated description for `FetchCohortOperation`
+- Updated schema description for `OperationStatus`
+- Added properties to `Cohort`: tags
+- Removed properties from `Cohort`: labels
+- Added properties to `CohortSnapshot`: tags
+- ...and 8 more changes
+- ## 2026-10-14
+- Minor updates (formatting, metadata)
+- ## 2026-10-07
+- Minor updates (formatting, metadata)
+
+**Conversations**
+- Enable the Imports endpoints (list, create, fetch, cancel) and the Import Outcomes list endpoint in prod-us1
+- Add GET /v2/Imports/{ImportId}/Outcomes to list an import's per-resource outcomes (dev-us1 and stage-us1)
+- Add `EMAIL` to the Conversations v2 Communication channel enum.
+
+**Deletions**
+- ## 2026-10-28
+- Enable the User Data Deletions API in the `stage-us1` realm.
+
+**Destinations**
+- ## 2026-11-03
+- Enable Replay admin APIs for prod-us1 and prod-ie1 realms
+
+**Iam**
+- Raised the most permissions in a POST /v1/Account/AuthorizedApps section, and in a part of the PUT /v1/Organization/AgentsRegistration/Permissions request, to 2000 for MCP agents; the limit of other consents is unchanged
+- Lowered the most permissions in a POST /v1/Account/AuthorizedApps section to 150, which is what an XMS policy holds
+- Made the GET and PUT /v1/Organization/AgentsRegistration/Permissions routes available in stage-us1 and prod-us1
+- Added the MCP agent consent fields to GET /v1/Account/AuthorizedApps: agent, account, organization, sections (the offered permissions per context) and redirect, and a 401 body with redirect when the account's organization has not registered or enabled the agent (code 25110, with organization_sid) or the account has no organization (code 25111). oauth_app_sid, client_sid, consent_state and app_permissions are now nullable, since an MCP agent response does not use them
+- Added sections (at least 1) with permissionSelectionMode (ALL_READ, ALL_READ_WRITE, SPECIFIC) and permissions (at most 200) to the POST /v1/Account/AuthorizedApps request, and response_mode and form_params to its 201 response
+- Made the /v1/Organization/AgentsRegistration routes available in stage-us1 and prod-us1
+- Added created_by (the name of the user who registered the agent) and created_by_sid to the /v1/Organization/AgentsRegistration responses; both are null for a registration made before the user was recorded
+- Moved the POST /v1/actions/post_login (PostLoginActionRequest) webhook payload to camelCase (accountSid, nodeId, actionId, userContext, authenticationContext, requestContext, ipAddress, userAgent, requestId, clientId, identifierType); replaced timestamp with the RFC 3339 sentAt, made authorizationDetails a JSON array, made completedAt an RFC 3339 string, and added userContext (isFirstLogin, user) with the CIAM id at userContext.user.userId
+- Added the optional type, agent, account, organization, sections, last_used and expires_at to the iam.v1.consent responses of the GET /v1/Account/AuthorizedApps and GET /v1/Organization/AuthorizedApps lists, for MCP connections. The list shows an MCP connection beside the OAuth applications, and deleting it revokes the whole connection
+- Added a 404 to PUT /v1/Account/AuthorizedApps/{consentSid} for an MCP connection, which cannot be updated
+- Added the GET and PUT /v1/Organization/AgentsRegistration/Permissions routes for what any agent may do in the caller's organization (dev-us1)
+- Renamed the properties of the /v1/Organization/AgentsRegistration responses to snake_case (registration_sid, friendly_name, client_url, date_created, date_updated), as the other IAM responses are; the request bodies keep clientUrl and enabled
+- Fixed the pagination meta of the GET /v1/Organization/AgentsRegistration response: it is mapped from the service's snake_case fields, as in the other IAM list routes, so key, pageSize and the tokens are no longer null
+- Added the /v1/Organization/AgentsRegistration routes (list, register, fetch, enable or disable, remove) for the MCP agents an organization lets its users connect (dev-us1)
+
+**Instrumentation**
+- # API Changes
+- ## 2026-10-12
+- Initial read-only admin-api spec for the Behavioral Events (events-domain) One Admin console: event producers (list, fetch), write keys (list), event schemas (list, fetch). dev-us1 and stage-us1 only.
+- ## 2026-10-27
+- **Control Plane create, update and attach are synchronous** (`dev-us1`), matching the deployed service:
+- CreateEventProducer returns `201` with the event producer (`ETag`, `Idempotent-Replayed`), not `202` with an operation
+- PatchEventProducer returns `200` with the event producer (`ETag`), not `202`; `If-Match` is its only header parameter
+- AttachEventProducerSchemaVersion returns `201` with the attachment (`Idempotent-Replayed`), not `202`
+- ## 2026-10-21
+- **Replaced the Control Plane with the private-beta API** (`/v1/ControlPlane/…`), enabled in `dev-us1` only:
+- Removed the EventSources, Datasets, EventSources EventSchemas and AutoInstrumentationRules operations
+- Added `/v1/ControlPlane/EventProducers` (CreateEventProducer, ListEventProducers)
+- Added `/v1/ControlPlane/EventProducers/{producerId}` (FetchEventProducer, PatchEventProducer, DeleteEventProducer)
+- Added `/v1/ControlPlane/EventProducers/{producerId}/WriteKeys` (CreateWriteKey, ListWriteKeys)
+- Added `/v1/ControlPlane/EventProducers/{producerId}/WriteKeys/{writeKey}` (DeleteWriteKey)
+- Added `/v1/ControlPlane/EventProducers/{producerId}/EventSchemas` (AttachEventProducerSchemaVersion, ListEventProducerSchemaAttachments)
+- Added `/v1/ControlPlane/EventProducers/{producerId}/EventSchemas/{schemaId}/Versions/{version}` (DetachEventProducerSchemaVersion)
+- Added `/v1/ControlPlane/EventSchemas` (CreateEventSchema, ListEventSchemas)
+- Added `/v1/ControlPlane/EventSchemas/{schemaId}` (FetchEventSchema, PatchEventSchema, DeleteEventSchema)
+- Added `/v1/ControlPlane/EventSchemas/{schemaId}/Versions` (ListEventSchemaVersions)
+- Added `/v1/ControlPlane/EventSchemas/{schemaId}/Versions/{version}` (FetchEventSchemaVersion, DeleteEventSchemaVersion)
+- Updated `/v1/ControlPlane/Operations/{operationId}` (FetchControlPlaneOperationStatus) to the new operation shape; now `dev-us1` only
+
+**Knowledge**
+- ## 2026-10-27
+- **Added 1 new path(s)**:
+- `/v2/ControlPlane/KnowledgeMigrations/{accountSid}/Limits` (AdminFetchKnowledgeMigrationLimits)
+- ## 2026-10-21
+- **Content updates**:
+- `AdminListKnowledgeMigrations`: the `state` query parameter is optional; without it the list returns every account with knowledge bases
+- Added properties to `MigrationSummary`: knowledgeBaseCount
+- ## 2026-10-19
+- **Added 7 new path(s)**:
+- `/v2/ControlPlane/KnowledgeMigrations` (AdminListKnowledgeMigrations)
+- `/v2/ControlPlane/KnowledgeMigrations/{accountSid}` (AdminFetchKnowledgeMigration)
+- `/v2/ControlPlane/KnowledgeMigrations/{accountSid}/History` (AdminListKnowledgeMigrationHistory)
+- `/v2/ControlPlane/KnowledgeMigrations/{accountSid}/Readiness` (AdminFetchKnowledgeMigrationReadiness)
+- `/v2/ControlPlane/KnowledgeMigrations/{accountSid}/Runs` (AdminListKnowledgeMigrationRuns)
+- `/v2/ControlPlane/KnowledgeMigrations/{accountSid}/Transitions` (AdminListKnowledgeMigrationTransitions, AdminCreateKnowledgeMigrationTransition)
+- `/v2/ControlPlane/KnowledgeMigrations/{accountSid}/Transitions/{transitionId}` (AdminFetchKnowledgeMigrationTransition)
+
+**Lookups**
+- Add test api support for Lookup Bulk Jobs endpoints
+
+**Memory**
+- ## 2026-10-14
+- No path changes (schema only)
+- Added optional `dataAsOf` to the `Store` schema returned by `AdminFetchStore`.
+- ## 2026-10-14
+- Added optional `dataAsOf` to the `Store` schema returned by `FetchStore`.
+- ## 2026-10-08
+- Added `FetchProfileOperation` (`GET /v1/ProfileOperations/{operationId}`) to check the status and
+- progress of an asynchronous profile operation. The response includes a `Retry-After` header with
+- the minimum number of seconds to wait before polling again. The endpoint is hidden from the
+- helper libraries and gated behind the `api.memory.2026Q3` beta feature.
+- The `202` responses of `UpdateProfilesBulk` and `CreateProfilesImportV2` now return `operationId`,
+- `createdAt` and `statusUrl` (behind the `api.memory.2026Q3` beta feature), plus the `Operation-Id`,
+- `Location` and `Retry-After` response headers. Use `statusUrl` with `FetchProfileOperation` to
+- track the operation.
+- Additive and backwards compatible: existing request and response fields are unchanged.
+
+**Messaging**
+- Add data access policy admin endpoints (`GET/PUT /v1/Accounts/{AccountSid}/DataAccessPolicy`) to the messaging admin-api, backed by `postflight-messaging-api` (dev-us1 and stage-us1 only)
+- Enable data access policy admin endpoints (`GET/PUT /v1/Accounts/{AccountSid}/DataAccessPolicy`) in prod-us1 and prod-ie1
+
+**Segment**
+- # API Changes
+- ## 2026-11-04
+- Add read-only Cob routes: `GET /v1/Segment/Cob/Whoami`, `/Records`, `/Audits`, `/Audits/{Family}/{Name}`
+- ## 2026-10-30
+- Add `GET /v1/Whoami` (One Admin identity check for the Segment oneadmin-gateway)
+
+**Trusthub**
+- Make id, sessionId and sessionToken required and non-nullable in the A2P embedded session response. **(breaking change)**
+
+**Voice**
+- Add internal console ProvisioningStatus endpoint.
+
+**Webhooks**
+- ## 2026-10-28
+- **Changed**: Rule `prefix` and `value` are limited to 1000 characters. A `prefix` must end with `/` and a `value` must not.
+- ## 2026-10-13
+- API maturity level changed from `beta` to `ga`. Library visibility changed from `private` to `public`.
+
+
 [2026-10-12] Version 2.10.0
 ---------------------------
 **Library - Fix**

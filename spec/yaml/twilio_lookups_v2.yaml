@@ -62,6 +62,8 @@ paths:
             value: sim_swap
           fetchSimSwapWithFalseSwapped:
             value: sim_swap
+          fetchSimSwapWithError:
+            value: sim_swap
           fetchCallForwarding:
             value: call_forwarding
           fetchSimSwapAndCallForwarding:
@@ -414,6 +416,30 @@ paths:
                     phone_number_quality_score: null
                     pre_fill: null
                     url: https://lookups.twilio.com/v2/PhoneNumbers/+447772000001
+                fetchSimSwapWithError:
+                  value:
+                    calling_country_code: '1'
+                    country_code: CA
+                    phone_number: '+16472345683'
+                    national_format: (647) 234-5683
+                    valid: true
+                    validation_errors: null
+                    caller_name: null
+                    sim_swap:
+                      last_sim_swap: null
+                      carrier_name: null
+                      mobile_country_code: null
+                      mobile_network_code: null
+                      error_code: 60619
+                    call_forwarding: null
+                    line_status: null
+                    line_type_intelligence: null
+                    identity_match: null
+                    reassigned_number: null
+                    sms_pumping_risk: null
+                    phone_number_quality_score: null
+                    pre_fill: null
+                    url: https://lookups.twilio.com/v2/PhoneNumbers/+16472345683
                 fetchCallForwarding:
                   value:
                     calling_country_code: '44'
@@ -1821,6 +1847,46 @@ components:
           $ref: '#/components/schemas/RiskParameters'
       required:
       - phone_number
+    LookupQueryRequest:
+      title: LookupQueryRequest
+      type: object
+      properties:
+        phone_number:
+          type: string
+          description: The phone number to lookup in E.164 or national format. Default
+            country code is +1 (North America).
+          minLength: 1
+          maxLength: 64
+        country_code:
+          type: string
+          description: The [country code](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2)
+            used if the phone number provided is in national format.
+        fields:
+          type: array
+          description: Packages of information to return for the phone number. Each
+            package needs to be listed once. When no package is sent, only number
+            validation is performed.
+          maxItems: 10
+          items:
+            type: string
+            enum:
+            - validation
+            - caller_name
+            - sim_swap
+            - call_forwarding
+            - line_status
+            - line_type_intelligence
+            - identity_match
+            - reassigned_number
+            - sms_pumping_risk
+        identity_match:
+          $ref: '#/components/schemas/IdentityMatchParameters'
+        reassigned_number:
+          $ref: '#/components/schemas/ReassignedNumberParameters'
+        sms_pumping_risk:
+          $ref: '#/components/schemas/RiskParameters'
+      required:
+      - phone_number
     RiskParameters:
       title: RiskParameters
       type: object
@@ -1834,31 +1900,70 @@ components:
       properties:
         first_name:
           type: string
+          x-twilio:
+            pii:
+              handling: sensitive
+              deleteSla: 0
         last_name:
           type: string
+          x-twilio:
+            pii:
+              handling: sensitive
+              deleteSla: 0
         address_line1:
           type: string
+          x-twilio:
+            pii:
+              handling: sensitive
+              deleteSla: 0
         address_line2:
           type: string
+          x-twilio:
+            pii:
+              handling: sensitive
+              deleteSla: 0
         city:
           type: string
+          x-twilio:
+            pii:
+              handling: sensitive
+              deleteSla: 0
         state:
           type: string
+          x-twilio:
+            pii:
+              handling: sensitive
+              deleteSla: 0
         postal_code:
           type: string
+          x-twilio:
+            pii:
+              handling: sensitive
+              deleteSla: 0
         address_country_code:
           type: string
+          x-twilio:
+            pii:
+              handling: sensitive
+              deleteSla: 0
         national_id:
           type: string
+          x-twilio:
+            pii:
+              handling: sensitive
+              deleteSla: 0
         date_of_birth:
           type: string
+          x-twilio:
+            pii:
+              handling: sensitive
+              deleteSla: 0
     ReassignedNumberParameters:
       title: ReassignedNumberParameters
       type: object
       properties:
         last_verified_date:
           type: string
-          maxLength: 8
     LookupBatchResponse:
       type: object
       properties:
@@ -2091,6 +2196,92 @@ components:
           type: string
           format: uri
           description: The absolute URL of the resource.
+    LookupQueryResponse:
+      title: LookupQueryResponse
+      type: object
+      properties:
+        calling_country_code:
+          type: string
+          nullable: true
+          description: International dialing prefix of the phone number defined in
+            the E.164 standard.
+        country_code:
+          type: string
+          nullable: true
+          description: The phone number's [ISO country code](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2).
+          x-twilio:
+            pii:
+              handling: standard
+              deleteSla: 30
+        phone_number:
+          type: string
+          format: phone-number
+          nullable: true
+          description: The phone number in [E.164](https://www.twilio.com/docs/glossary/what-e164)
+            format, which consists of a + followed by the country code and subscriber
+            number.
+          x-twilio:
+            pii:
+              handling: standard
+              deleteSla: 30
+        national_format:
+          type: string
+          nullable: true
+          description: The phone number in [national format](https://en.wikipedia.org/wiki/National_conventions_for_writing_telephone_numbers).
+          x-twilio:
+            pii:
+              handling: standard
+              deleteSla: 30
+        valid:
+          type: boolean
+          description: Boolean which indicates if the phone number is in a valid range
+            that can be freely assigned by a carrier to a user.
+        validation_errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          description: 'Contains reasons why a phone number is invalid. Possible values:
+            TOO_SHORT, TOO_LONG, INVALID_BUT_POSSIBLE, INVALID_COUNTRY_CODE, INVALID_LENGTH,
+            NOT_A_NUMBER.'
+        caller_name:
+          $ref: '#/components/schemas/CallerNameInfo'
+          description: An object that contains caller name information based on [CNAM](https://support.twilio.com/hc/en-us/articles/360051670533-Getting-Started-with-CNAM-Caller-ID).
+          x-twilio:
+            pii:
+              handling: standard
+              deleteSla: 30
+        sim_swap:
+          $ref: '#/components/schemas/SimSwapInfo'
+          description: An object that contains information on the last date the subscriber
+            identity module (SIM) was changed for a mobile phone number.
+        call_forwarding:
+          $ref: '#/components/schemas/CallForwardingInfo'
+          description: An object that contains information on the unconditional call
+            forwarding status of mobile phone number.
+        line_type_intelligence:
+          $ref: '#/components/schemas/LineTypeIntelligenceInfo'
+          description: An object that contains line type information including the
+            carrier name, mobile country code, and mobile network code.
+        line_status:
+          $ref: '#/components/schemas/LineStatusInfo'
+          description: An object that contains line status information for a mobile
+            phone number.
+        identity_match:
+          $ref: '#/components/schemas/IdentityMatchInfo'
+          description: An object that contains identity match information. The result
+            of comparing user-provided information including name, address, date of
+            birth, national ID, against authoritative phone-based data sources
+        reassigned_number:
+          $ref: '#/components/schemas/ReassignedNumberInfo'
+          description: An object that contains reassigned number information. Reassigned
+            Numbers will return a phone number's reassignment status given a phone
+            number and date
+        sms_pumping_risk:
+          $ref: '#/components/schemas/SmsPumpingRiskInfo'
+          description: An object that contains information on if a phone number has
+            been currently or previously blocked by Verify Fraud Guard for receiving
+            malicious SMS pumping traffic as well as other signals associated with
+            risky carriers and low conversion rates.
     ValidationError:
       type: string
       enum:
