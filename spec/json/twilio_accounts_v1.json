@@ -361,6 +361,15 @@
           }
         }
       },
+      "accounts.v1.messaging_geopermissions_inheritance": {
+        "type": "object",
+        "properties": {
+          "inheritance": {
+            "type": "boolean",
+            "description": "`true` if the sub-account inherits the SMS Geo Permissions of its parent account, either because inheritance was enabled on the sub-account or on the parent account; otherwise `false`."
+          }
+        }
+      },
       "accounts.v1.messaging_sms_pumping_protection": {
         "type": "object",
         "properties": {
@@ -464,6 +473,270 @@
                 "deleteSla": 0
               }
             }
+          }
+        }
+      },
+      "accounts.v1.block_list": {
+        "type": "object",
+        "properties": {
+          "sid": {
+            "type": "string",
+            "minLength": 34,
+            "maxLength": 34,
+            "pattern": "^BL[0-9a-fA-F]{32}$",
+            "nullable": true,
+            "description": "The unique string that we created to identify the block."
+          },
+          "account_sid": {
+            "type": "string",
+            "minLength": 34,
+            "maxLength": 34,
+            "pattern": "^AC[0-9a-fA-F]{32}$",
+            "nullable": true,
+            "description": "The SID of the [Account](https://www.twilio.com/docs/iam/api/account) that owns the block."
+          },
+          "block_type": {
+            "type": "string",
+            "enum": [
+              "phone_number",
+              "phone_number_1k_prefix"
+            ],
+            "nullable": true,
+            "description": "Whether `value` is a phone number or a phone number 1k prefix."
+          },
+          "value": {
+            "type": "string",
+            "nullable": true,
+            "description": "The blocked phone number, or phone number 1k prefix with the last 3 digits as `xxx`, in E.164 format.",
+            "x-twilio": {
+              "pii": {
+                "handling": "standard",
+                "deleteSla": 0
+              }
+            }
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "SMS"
+            ],
+            "nullable": true,
+            "description": "The blocked channel."
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "OUTBOUND"
+            ],
+            "nullable": true,
+            "description": "The blocked direction."
+          },
+          "ttl": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Seconds from when the block was added until it expires. Absent for a permanent block."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The date and time in UTC when the block expires, in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format. Absent for a permanent block."
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the number is blocked."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "API",
+              "CONSOLE"
+            ],
+            "nullable": true,
+            "description": "Whether the block was added through the API or Console."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The date and time in UTC when the block was added, in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The date and time in UTC when the block was last updated, in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format."
+          }
+        }
+      },
+      "accounts.v1.block_list_meta": {
+        "type": "object",
+        "properties": {
+          "page_size": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The page size used for this page."
+          },
+          "next_page_token": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass it as `PageToken` to get the next page. `null` on the last page."
+          }
+        }
+      },
+      "accounts.v1.block_list_error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The error code. Block list codes equal the HTTP status."
+          },
+          "message": {
+            "type": "string",
+            "description": "What went wrong and what to fix."
+          },
+          "more_info": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The HTTP status."
+          }
+        }
+      },
+      "accounts.v1.block_list_network": {
+        "type": "object",
+        "properties": {
+          "sid": {
+            "type": "string",
+            "minLength": 34,
+            "maxLength": 34,
+            "pattern": "^BL[0-9a-fA-F]{32}$",
+            "nullable": true,
+            "description": "The unique string that we created to identify the block."
+          },
+          "account_sid": {
+            "type": "string",
+            "minLength": 34,
+            "maxLength": 34,
+            "pattern": "^AC[0-9a-fA-F]{32}$",
+            "nullable": true,
+            "description": "The SID of the [Account](https://www.twilio.com/docs/iam/api/account) that owns the block."
+          },
+          "block_type": {
+            "type": "string",
+            "enum": [
+              "network"
+            ],
+            "nullable": true,
+            "description": "Always `network` for a network block."
+          },
+          "value": {
+            "type": "string",
+            "nullable": true,
+            "description": "The blocked network as `<mcc>-<mnc>`, for example `262-02`."
+          },
+          "mcc": {
+            "type": "string",
+            "nullable": true,
+            "description": "The Mobile Country Code of the blocked network: 3 digits."
+          },
+          "mnc": {
+            "type": "string",
+            "nullable": true,
+            "description": "The Mobile Network Code of the blocked network: 2 or 3 digits, with any leading zero kept."
+          },
+          "country": {
+            "type": "string",
+            "nullable": true,
+            "description": "The network's country as an [ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) code, from the catalog. Empty when the MCC-MNC is not in the catalog."
+          },
+          "network_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "The network's name, from the catalog. Empty when the MCC-MNC is not in the catalog."
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "SMS"
+            ],
+            "nullable": true,
+            "description": "The blocked channel."
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "OUTBOUND"
+            ],
+            "nullable": true,
+            "description": "The blocked direction."
+          },
+          "ttl": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Seconds from when the block was added until it expires. Absent for a permanent block."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The date and time in UTC when the block expires, in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format. Absent for a permanent block."
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the network is blocked."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "API",
+              "CONSOLE"
+            ],
+            "nullable": true,
+            "description": "Whether the block was added through the API or Console."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The date and time in UTC when the block was added, in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The date and time in UTC when the block was last updated, in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format."
+          }
+        }
+      },
+      "accounts.v1.block_list_network_catalog": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "nullable": true,
+            "description": "The network's country as an [ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) code."
+          },
+          "network_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "The network's name."
+          },
+          "mcc": {
+            "type": "string",
+            "nullable": true,
+            "description": "The network's Mobile Country Code: 3 digits."
+          },
+          "mnc": {
+            "type": "string",
+            "nullable": true,
+            "description": "The network's Mobile Network Code: 2 or 3 digits, with any leading zero kept."
           }
         }
       },
@@ -2460,6 +2733,285 @@
         "operationId": "FetchMessagingGeopermissions"
       }
     },
+    "/v1/Messaging/GeoPermissions/Inheritance": {
+      "servers": [
+        {
+          "url": "https://accounts.twilio.com"
+        }
+      ],
+      "description": "Whether a sub-account inherits the SMS Geo Permissions of its parent account.",
+      "x-twilio": {
+        "defaultOutputProperties": [
+          "inheritance"
+        ],
+        "mountName": "messaging_geopermissions_inheritance",
+        "className": "messaging_geopermissions_inheritance",
+        "pathType": "instance"
+      },
+      "get": {
+        "description": "Retrieve whether the account inherits the SMS Geo Permissions of its parent account. Any account can call it. `inheritance` is `true` if the inheritance flag is set on the sub-account or on its parent; for an account with no parent account it is `false`.",
+        "summary": "Fetch SMS Geo Permissions inheritance",
+        "tags": [
+          "AccountsV1MessagingGeopermissionsInheritance"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/accounts.v1.messaging_geopermissions_inheritance"
+                },
+                "examples": {
+                  "fetch": {
+                    "value": {
+                      "inheritance": true
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "Specify the origin(s) allowed to access the resource",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "*"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Specify the HTTP methods allowed when accessing the resource",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "POST, OPTIONS"
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "Specify the headers allowed when accessing the resource",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Content-Type, Authorization"
+              },
+              "Access-Control-Allow-Credentials": {
+                "description": "Indicates whether the browser should include credentials",
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "description": "Headers exposed to the client",
+                "schema": {
+                  "type": "string",
+                  "example": "X-Custom-Header1, X-Custom-Header2"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "accountSid_authToken": []
+          }
+        ],
+        "operationId": "FetchMessagingGeopermissionsInheritance"
+      },
+      "put": {
+        "description": "Enable or disable inheritance of the parent account's SMS Geo Permissions. Only a sub-account can call it. Disabling copies the parent's current SMS Geo Permissions to the sub-account, which can then be changed independently, and also clears the inheritance flag on the parent account, so other sub-accounts that inherit only through the parent's flag stop inheriting. Enabling applies the parent's SMS Geo Permissions in place of the sub-account's own. Idempotent.",
+        "summary": "Update SMS Geo Permissions inheritance",
+        "tags": [
+          "AccountsV1MessagingGeopermissionsInheritance"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/accounts.v1.messaging_geopermissions_inheritance"
+                },
+                "examples": {
+                  "update": {
+                    "value": {
+                      "inheritance": false
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "Specify the origin(s) allowed to access the resource",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "*"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Specify the HTTP methods allowed when accessing the resource",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "POST, OPTIONS"
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "Specify the headers allowed when accessing the resource",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Content-Type, Authorization"
+              },
+              "Access-Control-Allow-Credentials": {
+                "description": "Indicates whether the browser should include credentials",
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "description": "Headers exposed to the client",
+                "schema": {
+                  "type": "string",
+                  "example": "X-Custom-Header1, X-Custom-Header2"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "description": "Twilio-specific error code",
+                      "type": "integer",
+                      "format": "int32"
+                    },
+                    "message": {
+                      "description": "Error message",
+                      "type": "string"
+                    },
+                    "more_info": {
+                      "description": "Link to Error Code References",
+                      "type": "string"
+                    },
+                    "status": {
+                      "description": "HTTP response status code",
+                      "type": "integer",
+                      "format": "int32"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Invalid request. The request body is not valid JSON."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "description": "Twilio-specific error code",
+                      "type": "integer",
+                      "format": "int32"
+                    },
+                    "message": {
+                      "description": "Error message",
+                      "type": "string"
+                    },
+                    "more_info": {
+                      "description": "Link to Error Code References",
+                      "type": "string"
+                    },
+                    "status": {
+                      "description": "HTTP response status code",
+                      "type": "integer",
+                      "format": "int32"
+                    }
+                  }
+                },
+                "examples": {
+                  "notSubaccount": {
+                    "value": {
+                      "code": 30651,
+                      "message": "Geo permission inheritance can only be changed on a subaccount.",
+                      "more_info": "https://www.twilio.com/docs/errors/30651",
+                      "status": 403
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The account is not a sub-account (error 30651)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "description": "Twilio-specific error code",
+                      "type": "integer",
+                      "format": "int32"
+                    },
+                    "message": {
+                      "description": "Error message",
+                      "type": "string"
+                    },
+                    "more_info": {
+                      "description": "Link to Error Code References",
+                      "type": "string"
+                    },
+                    "status": {
+                      "description": "HTTP response status code",
+                      "type": "integer",
+                      "format": "int32"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The request body is missing or does not include `inheritance`."
+          }
+        },
+        "security": [
+          {
+            "accountSid_authToken": []
+          }
+        ],
+        "operationId": "UpdateMessagingGeopermissionsInheritance",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "title": "UpdateMessagingGeopermissionsInheritanceRequest",
+                "required": [
+                  "inheritance"
+                ],
+                "properties": {
+                  "inheritance": {
+                    "type": "boolean",
+                    "description": "`true` to inherit the parent account's SMS Geo Permissions; `false` to stop inheriting and keep a copy of the parent's current SMS Geo Permissions. Only a sub-account can set it."
+                  }
+                }
+              },
+              "examples": {
+                "update": {
+                  "value": {
+                    "inheritance": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/Messaging/SmsPumpingProtection": {
       "servers": [
         {
@@ -3099,6 +3651,12 @@
     },
     {
       "name": "AccountsV1MessagingGeopermissions"
+    },
+    {
+      "name": "AccountsV1MessagingGeopermissionsInheritance"
+    },
+    {
+      "name": "AccountsV1MessagingGeopermissionsSubaccountInheritance"
     },
     {
       "name": "AccountsV1MessagingAccountPermission"

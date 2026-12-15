@@ -342,6 +342,66 @@ components:
               type: string
               format: date-time
               description: When the domain was researched
+    iam.v1.IsvClassificationUseCaseRequest:
+      type: object
+      required:
+      - multi_tenant
+      properties:
+        multi_tenant:
+          type: string
+          description: Whether the account builds a multi-tenant product or service
+            used by other businesses
+          enum:
+          - 'yes'
+          - 'no'
+        on_behalf_of:
+          type: string
+          description: Whose behalf the account sends on. Required when multi_tenant
+            is yes, refused when no
+          enum:
+          - own
+          - customers
+          - both
+    iam.v1.IsvClassificationUseCase:
+      type: object
+      description: The account's answers to the use-case questions, as saved
+      properties:
+        multi_tenant:
+          type: string
+          enum:
+          - 'yes'
+          - 'no'
+        on_behalf_of:
+          type: string
+          description: Absent when multi_tenant is no
+          enum:
+          - own
+          - customers
+          - both
+        result:
+          type: string
+          description: The account model the answers pick. no and own give direct,
+            customers gives isv, both gives isvWithOwnTraffic
+          enum:
+          - direct
+          - isv
+          - isvWithOwnTraffic
+        pcp:
+          type: string
+          description: The PCP classification when the answers were saved. Absent
+            when there was none
+          enum:
+          - ISV
+          - NOT_ISV
+          - UNKNOWN
+        preclassification:
+          type: string
+          description: The email-domain preclassification when the answers were saved,
+            as stored. Absent when there was none
+        answered_at:
+          type: string
+          format: date-time
+          description: When the answers were saved, in whole seconds
     iam.v1.OrganizationToJoin:
       type: object
       properties:
@@ -1441,6 +1501,13 @@ components:
       type: object
       description: One part of an organization's agent permissions.
       properties:
+        route_category:
+          type: string
+          nullable: true
+          description: The route category of the part's context in the category, for
+            example ACCOUNT_MCP, ORGANIZATION_MCP, USER_MCP or ACCOUNT_CLI. Set in
+            a response, null when the service that answered does not return it yet,
+            and ignored in a request.
         mode:
           type: string
           enum:
@@ -1470,17 +1537,18 @@ components:
           - SPECIFIC_ACCOUNTS
           description: ALL_ACCOUNTS, every account and subaccount of the organization,
             including ones created later. SPECIFIC_ACCOUNTS, only the accounts in
-            accountSids and their subaccounts. A chosen account covers its subaccounts,
-            so a subaccount is not listed.
+            accountSids. Each account is chosen by itself, so choosing a main account
+            does not choose its subaccounts, and choosing a subaccount does not choose
+            its parent.
         accountSids:
           type: array
-          maxItems: 20
+          maxItems: 100
           uniqueItems: true
           items:
             type: string
             pattern: ^AC[a-zA-Z0-9]{32}$
-          description: The main accounts, from 1 to 20. A subaccount is a 400, choose
-            its parent. Replaces the saved list. Required and not empty for SPECIFIC_ACCOUNTS
+          description: The accounts, main or sub, from 1 to 100. A subaccount is chosen
+            by itself. Replaces the saved list. Required and not empty for SPECIFIC_ACCOUNTS
             (to take the limit off, send ALL_ACCOUNTS), empty or absent for ALL_ACCOUNTS.
       required:
       - mode
@@ -1501,8 +1569,8 @@ components:
           enum:
           - ACCOUNT
           - SUBACCOUNT
-          description: Whether the account is a subaccount of another. The chosen
-            accounts are main accounts, so this is ACCOUNT. Null when it could not
+          description: Whether the account is a subaccount of another, ACCOUNT for
+            a main account and SUBACCOUNT for a subaccount. Null when it could not
             be read.
         added_by:
           type: string
@@ -2398,6 +2466,86 @@ components:
           type: string
           description: The customer-facing message explaining why the login was denied.
             Present only when action is deny
+    iam.v1.EmailAvailabilityRequest:
+      type: object
+      description: Email availability lookup request
+      required:
+      - email
+      properties:
+        email:
+          type: string
+          format: email
+          description: Email address to look up
+    iam.v1.EmailAvailabilityResponse:
+      type: object
+      description: Email availability lookup response
+      required:
+      - result
+      properties:
+        result:
+          type: object
+          required:
+          - is_available
+          properties:
+            is_available:
+              type: boolean
+              description: true when no visible Twilio Console user has this email
+            user_sid:
+              type: string
+              nullable: true
+              description: SID of the user holding the email; null when is_available
+                is true
+            is_active:
+              type: boolean
+              nullable: true
+              description: Whether that user is active; null when is_available is
+                true
+    iam.v1.PasswordResetRequest:
+      type: object
+      description: Password reset request
+      required:
+      - email
+      properties:
+        email:
+          type: string
+          format: email
+          description: Email address of the user to send the reset email to
+        ipAddress:
+          type: string
+          description: IP address of the end user who asked for the reset
+    iam.v1.CiamEvents:
+      type: array
+      description: The CloudEvents an Event Streams sink delivers; one event unless
+        the sink batches
+      items:
+        $ref: '#/components/schemas/iam.v1.CiamEvent'
+    iam.v1.CiamEvent:
+      type: object
+      description: A CIAM event as a CloudEvent
+      properties:
+        specversion:
+          type: string
+          description: The CloudEvents version
+        type:
+          type: string
+          description: The CIAM event type
+        id:
+          type: string
+          description: The event id
+        source:
+          type: string
+          description: The event source
+        time:
+          type: string
+          format: date-time
+          description: When the event happened
+        datacontenttype:
+          type: string
+          description: The media type of data
+        data:
+          type: string
+          description: The JSON-encoded event data, with the CIAM userId; it also
+            holds the email address
     iam.v1.SubaccountBatchWorkflowType:
       type: string
       enum:
@@ -2843,6 +2991,101 @@ components:
           description: Set only when alreadyAuthorized is true. The authorizeRedirectUrl
             with AccountSid (the Connect subaccount) and state added; redirect the
             user here instead of showing the consent page.
+    iam.v1.account.AuthorizedConnectApp:
+      type: object
+      description: A Connect App the authenticated account has authorized.
+      properties:
+        connectAppSid:
+          type: string
+          pattern: ^CN[0-9a-fA-F]{32}$
+          format: ConnectAppSid
+          description: The Connect App that was authorized.
+          example: CNaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+        accountSid:
+          type: string
+          pattern: ^AC[0-9a-fA-F]{32}$
+          format: AccountSid
+          description: The Connect subaccount created for this authorization, through
+            which the app has access.
+          example: ACbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+        friendlyName:
+          type: string
+          nullable: true
+          description: The Connect App's name.
+          example: SmartScheduler
+        companyName:
+          type: string
+          description: The name of the company that publishes the Connect App.
+          example: SmartScheduler Inc
+        description:
+          type: string
+          nullable: true
+          description: A description of what the Connect App does.
+        homepageUrl:
+          type: string
+          format: uri
+          description: The public homepage of the Connect App.
+          example: https://example.com
+        tosUrl:
+          type: string
+          format: uri
+          nullable: true
+          description: The terms of service for the Connect App.
+        permissions:
+          type: array
+          description: The permissions the account granted, which can differ from
+            the ones the app asks for today if its owner changed them after the grant.
+          items:
+            type: string
+            enum:
+            - get-all
+            - post-all
+        presignedImageUrl:
+          type: string
+          format: uri
+          nullable: true
+          description: A short-lived URL to download the app logo. Returned only when
+            fetching a single authorized app, and only if the app has a logo. Do not
+            cache it.
+        dateAuthorized:
+          type: string
+          format: date-time
+          description: When the account first authorized the Connect App.
+    iam.v1.account.AuthorizedConnectAppPage:
+      type: object
+      description: A page of the Connect Apps the authenticated account has authorized.
+      required:
+      - content
+      properties:
+        content:
+          type: array
+          description: The authorized Connect Apps on this page.
+          items:
+            $ref: '#/components/schemas/iam.v1.account.AuthorizedConnectApp'
+        meta:
+          type: object
+          properties:
+            page_size:
+              type: integer
+              format: int32
+              description: The number of records on this page.
+            next_token:
+              type: string
+              nullable: true
+              description: Pass as PageToken to fetch the next page. Null on the last
+                page.
+            previous_token:
+              type: string
+              nullable: true
+              description: Pass as PageToken to fetch the previous page. Null on the
+                first page.
+            list_key:
+              type: string
+              description: The response property holding the page content.
+              example: content
+            direct_token:
+              type: boolean
+              description: Whether the page tokens are usable as-is.
 info:
   title: Twilio - Iam
   description: This is the public Twilio REST API.

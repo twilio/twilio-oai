@@ -372,6 +372,180 @@ components:
           $ref: '#/components/schemas/authenticationActions'
       required:
       - actions
+    payPix:
+      type: object
+      description: Pix payment. Provide status for an order status message, or code,
+        key and key_type for an order details message.
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          description: ORDER_DETAILS or ORDER_STATUS. Variables are not supported.
+          enum:
+          - ORDER_DETAILS
+          - ORDER_STATUS
+        code:
+          type: string
+          description: The Pix code string. Required with key and key_type when type
+            is ORDER_DETAILS.
+        key:
+          type: string
+          description: The Pix key value. Required with code and key_type when type
+            is ORDER_DETAILS.
+        key_type:
+          type: string
+          description: CPF, CNPJ, EMAIL, PHONE or EVP. Required with code and key
+            when type is ORDER_DETAILS.
+        status:
+          type: string
+          description: Order status, one of pending, processing, partially-shipped,
+            shipped, completed or canceled. Required when type is ORDER_STATUS.
+      required:
+      - type
+    payBoleto:
+      type: object
+      description: Boleto payment.
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          description: ORDER_DETAILS or ORDER_STATUS. Variables are not supported.
+          enum:
+          - ORDER_DETAILS
+          - ORDER_STATUS
+        digitable_line:
+          type: string
+          description: The Boleto digitable line, copied to the clipboard when the
+            user taps the Boleto button. Required when type is ORDER_DETAILS, and
+            not allowed when type is ORDER_STATUS.
+        status:
+          type: string
+          description: Order status, one of pending, processing, partially-shipped,
+            shipped, completed or canceled. Required when type is ORDER_STATUS, and
+            not allowed when type is ORDER_DETAILS.
+      required:
+      - type
+    payPaymentLink:
+      type: object
+      description: Payment link.
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          description: ORDER_DETAILS or ORDER_STATUS. Variables are not supported.
+          enum:
+          - ORDER_DETAILS
+          - ORDER_STATUS
+        uri:
+          type: string
+          description: The payment link, opened in the user's browser when they tap
+            the button. Required when type is ORDER_DETAILS, and not allowed when
+            type is ORDER_STATUS.
+        status:
+          type: string
+          description: Order status, one of pending, processing, partially-shipped,
+            shipped, completed or canceled. Required when type is ORDER_STATUS, and
+            not allowed when type is ORDER_DETAILS.
+      required:
+      - type
+    payOffsiteCardPay:
+      type: object
+      additionalProperties: false
+      properties:
+        last_four_digits:
+          type: string
+          description: The last four digits of the card, shown to the user before
+            they confirm the payment. Must be exactly 4 digits unless it contains
+            a variable.
+        credential_id:
+          type: string
+          description: The ID of the credential associated with the card, returned
+            in the webhook sent to the merchant after the user confirms the payment.
+      required:
+      - last_four_digits
+      - credential_id
+    payPaymentOffsiteCard:
+      type: object
+      description: One Tap payment with a card stored off site.
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          description: OFFSITE_CARD_PAY. Variables are not supported.
+          enum:
+          - OFFSITE_CARD_PAY
+        offsite_card_pay:
+          $ref: '#/components/schemas/payOffsiteCardPay'
+      required:
+      - type
+      - offsite_card_pay
+    twilioPay:
+      type: object
+      description: twilio/pay is used to complete a financial transaction over WhatsApp.
+        At least one of payment_url, pix, boleto, payment_link or payment_offsite_card
+        is required. Most fields support variables.
+      nullable: true
+      additionalProperties: false
+      properties:
+        payment_id:
+          type: string
+          description: Unique identifier for the order or payment, provided by the
+            business. Maximum 35 characters, using letters, digits, dot, underscore
+            and hyphen.
+        body:
+          type: string
+          description: Body text of the message. Maximum 1,024 characters.
+        merchant_name:
+          type: string
+          description: Name of the merchant, business or seller. Maximum 64 characters.
+        merchant_identifier:
+          type: string
+          description: Identifier of the merchant.
+        country_code:
+          type: string
+          description: ISO 3166-1 alpha-2 country code, for example BR.
+        currency_code:
+          type: string
+          description: ISO 4217 currency code, for example BRL.
+        items:
+          type: string
+          description: A stringified array of items. Each item has label (maximum
+            60 characters), amount (not negative, up to 2 decimal places), and optionally
+            id and quantity (not negative). For example "[{\"label\":\"Apple\",\"amount\":\"3.00\",\"id\":\"apple\",\"quantity\":\"1\"}]".
+        payment_url:
+          type: string
+          description: An http or https payment URL.
+        pix:
+          $ref: '#/components/schemas/payPix'
+        boleto:
+          $ref: '#/components/schemas/payBoleto'
+        payment_link:
+          $ref: '#/components/schemas/payPaymentLink'
+        payment_offsite_card:
+          $ref: '#/components/schemas/payPaymentOffsiteCard'
+        order_expiration:
+          type: string
+          description: Integer of at least 300 that sets when the order expires.
+        order_expiration_description:
+          type: string
+          description: Text explaining when the order expires. Maximum 120 characters.
+        subtotal_amount:
+          type: string
+          description: Total cost of the items.
+        total_label:
+          type: string
+          description: Label for the total. Maximum 60 characters.
+        total_amount:
+          type: string
+          description: Total cost of the items and all fees.
+      required:
+      - payment_id
+      - body
+      - merchant_name
+      - country_code
+      - currency_code
+      - items
+      - total_amount
     twilioCatalog:
       type: object
       description: twilio/catalog type lets recipients view list of catalog products,
@@ -614,6 +788,8 @@ components:
           $ref: '#/components/schemas/twilioFlows'
         twilio/schedule:
           $ref: '#/components/schemas/twilioSchedule'
+        twilio/pay:
+          $ref: '#/components/schemas/twilioPay'
         whatsapp/card:
           $ref: '#/components/schemas/whatsappCard'
         whatsapp/authentication:

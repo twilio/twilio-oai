@@ -3,7 +3,173 @@ components:
     accountSid_authToken:
       scheme: basic
       type: http
+  responses:
+    sync.v1.debugger_configuration.bad_request:
+      description: A field is missing or is not a JSON boolean.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              code:
+                description: Twilio-specific error code
+                type: integer
+                format: int32
+              message:
+                description: Error message
+                type: string
+              more_info:
+                description: Link to Error Code References
+                type: string
+              status:
+                description: HTTP response status code
+                type: integer
+                format: int32
+          example:
+            code: 20400
+            message: 'Invalid request body: ''allow_unsafe'' is required and must
+              be a boolean'
+            more_info: https://www.twilio.com/docs/errors/20400
+            status: 400
+    sync.v1.debugger_configuration.unauthorized:
+      description: Authentication credentials are missing or invalid.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              code:
+                description: Twilio-specific error code
+                type: integer
+                format: int32
+              message:
+                description: Error message
+                type: string
+              more_info:
+                description: Link to Error Code References
+                type: string
+              status:
+                description: HTTP response status code
+                type: integer
+                format: int32
+          example:
+            code: 20003
+            message: Authenticate
+            more_info: https://www.twilio.com/docs/errors/20003
+            status: 401
+    sync.v1.debugger_configuration.forbidden:
+      description: The caller is not permitted to access the debugger configuration.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              code:
+                description: Twilio-specific error code
+                type: integer
+                format: int32
+              message:
+                description: Error message
+                type: string
+              more_info:
+                description: Link to Error Code References
+                type: string
+              status:
+                description: HTTP response status code
+                type: integer
+                format: int32
+          example:
+            code: 20403
+            message: Forbidden
+            more_info: https://www.twilio.com/docs/errors/20403
+            status: 403
+    sync.v1.debugger_configuration.unsupported_media_type:
+      description: The request body is not application/json.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              code:
+                description: Twilio-specific error code
+                type: integer
+                format: int32
+              message:
+                description: Error message
+                type: string
+              more_info:
+                description: Link to Error Code References
+                type: string
+              status:
+                description: HTTP response status code
+                type: integer
+                format: int32
+          example:
+            code: 415
+            message: Unsupported Media Type
+            status: 415
+    sync.v1.debugger_configuration.service_unavailable:
+      description: The setting's storage is temporarily unavailable. Nothing was read
+        or written; the caller may retry.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              code:
+                description: Twilio-specific error code
+                type: integer
+                format: int32
+              message:
+                description: Error message
+                type: string
+              more_info:
+                description: Link to Error Code References
+                type: string
+              status:
+                description: HTTP response status code
+                type: integer
+                format: int32
+          example:
+            code: 20503
+            message: Service unavailable
+            more_info: https://www.twilio.com/docs/errors/20503
+            status: 503
   schemas:
+    sync.v1.debugger_configuration:
+      type: object
+      description: The account-level setting that makes twilsock report client SDK
+        connection and Access Token errors to the Debugger.
+      required:
+      - enabled
+      - allow_unsafe
+      properties:
+        enabled:
+          type: boolean
+          description: Whether twilsock reports client SDK connection and Access Token
+            errors for this account to the Debugger.
+        allow_unsafe:
+          type: boolean
+          description: Whether twilsock also reports errors from Access Tokens that
+            aren't properly signed. Anyone presenting a token that names this account
+            can trigger these errors. Has no effect unless `enabled` is `true`.
+    sync.v1.debugger_configuration_update_request:
+      type: object
+      title: UpdateDebuggerConfigurationRequest
+      description: The full debugger configuration. Both fields are required.
+      required:
+      - enabled
+      - allow_unsafe
+      properties:
+        enabled:
+          type: boolean
+          description: Whether twilsock reports client SDK connection and Access Token
+            errors for this account to the Debugger.
+        allow_unsafe:
+          type: boolean
+          description: Whether twilsock also reports errors from Access Tokens that
+            aren't properly signed. Anyone presenting a token that names this account
+            can trigger these errors. Has no effect unless `enabled` is `true`.
     sync.v1.service.document:
       type: object
       properties:
@@ -5419,6 +5585,7 @@ paths:
 servers:
 - url: https://sync.twilio.com
 tags:
+- name: SyncV1DebuggerConfiguration
 - name: SyncV1Document
 - name: SyncV1DocumentPermission
 - name: SyncV1Index
